@@ -106,6 +106,7 @@
           <b id="pathShift">less</b> time near the surface. If the pulsating blood is shallow, the red pulse looks weaker and the device reads too high. If it is deep, the opposite.</p>
         <div class="kv" id="pathKv"></div>
         <p class="note" id="pathNote"></p>
+        <p>The single-layer lines are extremes. With the pulse spread over the dermis or all layers, the error is under one point at 75%. Deep-only pulsation also gives a calibration slope (43) far from real devices (about 25-30), so it is the least realistic case.</p>
         <p class="note" id="biasCi"></p>
         <div class="ctl">True saturation
           <div class="seg" id="biasSa"><button data-v="0.75" class="on">75%</button><button data-v="0.88">88%</button><button data-v="0.97">97%</button></div>
@@ -146,7 +147,7 @@
         <div class="card"><b>Repeatability</b><span>an independent run with new random seeds lands inside the 95% bootstrap intervals</span></div>
       </div>
       <h3>Compared with published data</h3>
-      <p>A plausibility check of size, not a validation of sign: the published numbers come from finger transmission probes.</p>
+      <p>A plausibility check, not a validation of sign: the published numbers come from finger transmission probes. Only scenarios that include the dermis reproduce the published calibration slope.</p>
       <div class="kv" id="compare"></div>
       <h3>What this model cannot tell you</h3>
       <ul class="limits">

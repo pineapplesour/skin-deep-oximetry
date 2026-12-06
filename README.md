@@ -16,7 +16,7 @@ It answers with a Monte Carlo simulation of light in four-layer skin, written fr
 
 Reflectance sensor (LED and detector side by side, as in watches, rings and forehead probes), 660 nm / 940 nm, 4 mm source-detector distance unless stated. "Error" = device reading minus true arterial saturation, in percentage points, for a device whose curve was fitted on light skin (2% melanosome fraction). Brackets are 95% bootstrap intervals (100 resamples of the stored photons): they measure Monte Carlo noise only. "rep." is an independent simulation with new random seeds. Tissue-parameter uncertainty is larger and is reported separately (finding 3).
 
-1. **Melanin can shift the reading by about 5 points at 75% saturation, and the sign depends on where the pulsating blood is.** Dark skin (30.5% melanosomes), true SaO2 75%:
+1. **The sign of the melanin error depends on where the pulsating blood is; its size depends on how concentrated the pulse is in one layer.** With the pulse in a single layer the error reaches about ±5 points at 75% saturation; with the pulse spread over two or three layers it is only -0.2 to -1.0 point. Dark skin (30.5% melanosomes), true SaO2 75%:
 
    | pulsating blood in | 2 mm | 4 mm | 6 mm |
    |---|---|---|---|
@@ -25,13 +25,15 @@ Reflectance sensor (LED and detector side by side, as in watches, rings and fore
    | all three layers | -0.3 | -1.0 | -0.5 |
    | subcutis (> 2 mm) | -3.1 [-4.2, -2.2], rep. -3.5 | **-5.0 [-5.9, -4.2], rep. -4.6** | -3.1 [-3.9, -2.4], rep. -3.0 |
 
-   At 88% and 97% the same pattern is about two thirds and two fifths as large (`site/data/results.json`, `biasMap`). The deep-pulse error peaks at 4 mm: at 2 mm few detected photons reach the subcutis (red path there 0.76 mm), and at 6 mm the infrared path in the subcutis also grows with melanin (8.49 → 9.22 mm), so the red/infrared imbalance is largest near 4 mm (red 3.60 → 4.24 mm, infrared 4.21 → 4.37 mm).
+   The ±5-point rows are single-layer extremes, not typical values. At 88% and 97% the same pattern is about two thirds and two fifths as large (`site/data/results.json`, `biasMap`). The deep-pulse error peaks at 4 mm: at 2 mm few detected photons reach the subcutis (red path there 0.76 mm), and at 6 mm the infrared path in the subcutis also grows with melanin (8.49 → 9.22 mm), so the red/infrared imbalance is largest near 4 mm (red 3.60 → 4.24 mm, infrared 4.21 → 4.37 mm).
 
 2. **Why.** Melanin absorbs about 3.3x more at 660 nm than at 940 nm (Jacques: µa ∝ λ^-3.33). It preferentially removes red photons that travel along the top of the skin. At 4 mm and SaO2 75%, the red photons that still reach the detector spend 40% less path in the superficial dermis (2.17 → 1.30 mm) and 18% more in the subcutis (3.60 → 4.24 mm). If the pulse is superficial, the red pulse looks weaker, the ratio R falls and the device reads high; if the pulse is deep, the opposite. This is a hypothesis for why published Monte Carlo studies report different sizes and signs of the effect (they place the pulsating blood differently); I have not re-run their models.
 
-3. **The sign survives the tissue uncertainty.** Varying one parameter at a time (blood volume ×0.5/×2, venous share 0.5/0.9, SaO2-SvO2 15/35 points, scattering ×0.8/×1.2, epidermal melanin dose ×0.67/×1.67 as a stand-in for a thinner or thicker epidermis, light-skin reference 1.3%/6.3%) moves the 4 mm, 75% error to **+2.3 to +5.5 (shallow pulse)** and **-2.9 to -6.1 (deep pulse)**. The light-skin reference and scattering matter most; blood and venous parameters barely matter. This range, not the bootstrap interval, is the honest uncertainty of the size.
+3. **Within each depth scenario the sign survives the tissue uncertainty.** Varying one parameter at a time (blood volume ×0.5/×2, venous share 0.5/0.9, SaO2-SvO2 15/35 points, scattering ×0.8/×1.2, epidermal melanin dose ×0.67/×1.67 as a stand-in for a thinner or thicker epidermis, light-skin reference 1.3%/6.3%, a fat-like subcutis with 0.5% blood, extra water/lipid absorption of 0.1 cm⁻¹ at 940 nm in the subcutis) gives at 4 mm and 75%: shallow +2.3 to +5.5, superficial + deep dermis -1.1 to -0.2, all three layers -1.4 to -0.7, deep -6.1 to -2.9. The light-skin reference and scattering matter most. This range, not the bootstrap interval, is the honest uncertainty of the size; across depth scenarios the sign itself is not robust, which is the point of finding 1.
 
 4. **Where does the pulse actually sit?** It is debated. The classical view is that arterial blood-volume pulsation in deeper arterioles modulates the light; Kamshilin et al. (Sci Rep 2015) showed that the capillary bed of the dermis is modulated too, compressed by the pulsing arteries. The superficial-only case is therefore an upper bound on overestimation, not the typical case, which is why the app makes depth a slider and the experiments below report three depth scenarios.
+
+   **The calibration slope is a clue.** Fitting SaO2 = a - b·R on light skin for each depth scenario (4 mm): shallow 107.0 - 24.4R, superficial + deep dermis 107.3 - 23.1R, all layers 107.8 - 26.6R, deep only 110.2 - 43.0R (71R at 2 mm). Published curves have slopes of about 25-30 (commercial approximation 110 - 25R; reflectance simulation 110.8 - 30.0R). So the deep-only extreme, the one that gives underestimation, is inconsistent with real calibration slopes, while scenarios that include the dermis are consistent. This is indirect evidence, not proof, that real pulse signals involve the dermis.
 
 5. **A pigment-aware calibration removes most of the melanin part, when anatomy is consistent.** 300 virtual subjects (100 per skin group, melanin drawn from Jacques' ranges, ±35% blood, three scattering levels, LED/contact drift 5%, 1% noise on R). Calibration curves are fitted on 150 subjects using one set of photon tables and tested on the other 150 using the independent replicate tables. Mean error of dark-skinned test subjects at SaO2 70-87% (grid 70, 75, 80, 84, 86, 87), with 95% subject-bootstrap intervals:
 
@@ -49,10 +51,10 @@ Reflectance sensor (LED and detector side by side, as in watches, rings and fore
 
 | | this model | published |
 |---|---|---|
-| light-skin calibration line, SaO2 = a - b·R | 107.6 - 31.6R (2 mm), 107.8 - 26.6R (4 mm), 108.1 - 25.9R (6 mm) | commercial approximation 110 - 25R; reflectance Monte Carlo (Al-Halawani et al. 2025, 3 mm) 110.8 - 30.0R |
+| light-skin calibration line, SaO2 = a - b·R (4 mm) | shallow 107.0 - 24.4R; dermis 107.3 - 23.1R; all layers 107.8 - 26.6R; deep only 110.2 - 43.0R | commercial approximation 110 - 25R; reflectance Monte Carlo (Al-Halawani et al. 2025, 3 mm) 110.8 - 30.0R |
 | dark minus light skin error at low saturation | SaO2 70%: +4.1 to +5.5 (shallow pulse), -3.7 to -5.9 (deep pulse), 2-4 mm | +2.35 to +4.30 points at SaO2 60-70% for three finger oximeters (Bickler et al. 2005) |
 
-The calibration slope, which depends on the whole chain (spectra, scattering, path lengths), lands within the published range without any fitting. The measured dark-skin overestimates are the same size as the model's shallow-pulse scenario, though the measured devices are finger transmission probes, not reflectance sensors, so this is a plausibility check, not a validation of the sign.
+Without any fitting, the calibration slope lands in the published range for every scenario that includes the dermis, and far outside it for the deep-only extreme. The measured dark-skin overestimates are the same size as the model's shallow-pulse scenario, though the measured devices are finger transmission probes, not reflectance sensors, so this is a plausibility check, not a validation of the sign.
 
 ## How it works
 
@@ -68,10 +70,11 @@ Monte Carlo (src/mc.js)                    post-processing (src/oximetry.js)
 - **Perturbation ("white") Monte Carlo.** Scattering does not depend on melanin or oxygen, so the photons are simulated once per wavelength with baseline absorption, and every detected photon keeps its path length in each depth zone. Any melanin level, blood volume or saturation is then applied analytically. This is why the sliders respond instantly in the browser while still using 2 million photons per table.
 - **Depth zones:** epidermis 0-60 µm (Jacques' convention for melanosome fractions), superficial dermis 60-300 µm (venous plexus), deep dermis 0.3-2 mm, subcutis > 2 mm. Blood volume fractions 1%, 0.5%, 2%; non-pulsatile blood is 75% venous with SvO2 = SaO2 - 25 points.
 - **Optical data.** Hemoglobin molar extinction from Prahl's OMLC table at 530/660/940 nm with 150 g/L hemoglobin; melanosome absorption 6.6e11 λ^-3.33 cm⁻¹, skin baseline absorption, and dermal reduced scattering 2e12 λ^-4 + 2e5 λ^-1.5 cm⁻¹ from Jacques' 1998 skin optics summary; melanosome fractions light 1.3-6.3%, moderate 11-16%, dark 18-43%.
+- **Prior work.** Monte Carlo studies of melanin in pulse oximetry exist (e.g. Al-Halawani et al. 2025), and melanin-corrected ratio-of-ratios models have been evaluated in reflective pulsatile simulations ("Skin tone corrected pulse oximetry models evaluated through reflective pulsatile Monte Carlo simulations", Biophotonics Discovery). What this project adds: making the depth of the pulse an explicit variable, showing it decides the sign, testing the correction against person-to-person depth variation and LED drift (where it fails), and an interactive tool anyone can check.
 - **Precomputed tables.** 3 wavelengths × 3 scattering levels (0.8, 1.0, 1.2 × the Jacques value) × 2 million photons = 18 million photons per set, about 4.5 minutes on 8 CPU threads; a second set with new seeds (another 18 million) is used for held-out testing and repeatability. Detector rings at 2, 4 and 6 mm (±0.5 mm). For each ring an unbiased reservoir sample of 24,000 detected photons is stored (Float32, 1.4 MB per table).
 - **In the browser.** The app loads the three 1.0-scattering tables (4.3 MB) and computes every reading live. "Fire 300 photons" runs the same `mc.js` in a Web Worker.
 
-## Validation (`npm test`, 10 tests, plus `scripts/experiment.mjs`)
+## Validation (`npm test`, 12 tests, plus `scripts/experiment.mjs`)
 
 | check | result |
 |---|---|
@@ -82,7 +85,8 @@ Monte Carlo (src/mc.js)                    post-processing (src/oximetry.js)
 | Perturbation vs direct layered run | per-layer absorption added after the run matches an independent MCML-style layered simulation (each layer its own absorption, new seed) within 2.2% for three absorption sets at 80,000 photons (test limit 4%; 1.3% at 150,000); uniform absorption within 5% |
 | Fresnel, Henyey-Greenstein sampling, optical constants, regression | exact values from the sources |
 | Monte Carlo noise | 95% bootstrap intervals over the stored photons; an independent replicate run (new seeds) lands inside them |
-| Tissue-parameter sensitivity | one-at-a-time variation of 7 parameters (finding 3); the sign of the error never changes |
+| Tissue-parameter sensitivity | one-at-a-time variation of 9 parameters (finding 3); within each depth scenario the sign does not change |
+| Regression (`test/regression.test.mjs`) | headline errors from the shipped tables; first-order AC/DC vs a finite difference of ln(DC) within 1% |
 
 `e2e/smoke.py` drives the real site at 1440 px and 390 px, fails on console errors or horizontal overflow, and checks that dragging the pulsating band from shallow to deep flips the error from "too high" to "too low".
 
@@ -97,7 +101,7 @@ Monte Carlo (src/mc.js)                    post-processing (src/oximetry.js)
 ## Run it yourself (five commands, about ten minutes on 8 CPU threads)
 
 ```bash
-npm test                                  # 10 physics and math tests (Node 20+)
+npm test                                  # 12 physics, math and regression tests (Node 20+)
 node scripts/simulate.mjs 2000000 8       # regenerate photon tables (about 4.5 min, 8 threads)
 node scripts/simulate.mjs 2000000 8 1 data-b   # independent replicate tables (test subjects, repeatability)
 node scripts/experiment.mjs               # bias map + bootstrap, paths, calibration lines, experiment, drift sweep -> site/data/results.json

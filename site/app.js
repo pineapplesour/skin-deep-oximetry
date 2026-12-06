@@ -268,7 +268,7 @@ function renderCompare() {
   if (!results) return;
   const L = results.lines, b = results.bickler, at = (d, ring) => results.biasMap.find(x => x.depth === d && x.ring === ring && x.fmel === 0.305).err[0];
   $('#compare').innerHTML = [
-    ['Light-skin calibration line, this model', L.map(l => `${l.a.toFixed(1)} - ${l.b.toFixed(1)}R (${l.sds} mm)`).join(' · ')],
+    ['Light-skin calibration line, this model (4 mm)', L.filter(l => l.sds === 4).map(l => `${{ superficial: 'shallow', dermal: 'dermis', all: 'all layers', deep: 'deep only' }[l.depth]} ${l.a.toFixed(1)} - ${l.b.toFixed(1)}R`).join(' · ')],
     ['Published calibration lines', 'commercial approx. 110 - 25R; reflectance MC, Al-Halawani 2025: 110.8 - 30.0R'],
     ['Dark minus light skin, measured', `+${b.devices.Nonin} to +${b.devices.Nellcor} points, 3 finger (transmission) oximeters, SaO2 60-70% (Bickler 2005)`],
     ['Dark minus light skin, this model', `SaO2 70%: shallow pulse ${sign(at('superficial', 0))} to ${sign(at('superficial', 1))}, deep pulse ${sign(at('deep', 0))} to ${sign(at('deep', 1))} (2-4 mm)`],

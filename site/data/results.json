@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-06T21:22:30.709Z",
+ "generated": "2026-12-06T21:35:07.806Z",
  "photonsPerRun": 2000000,
  "bootstrapReps": 100,
  "biasMap": [
@@ -2048,6 +2048,67 @@
  ],
  "lines": [
   {
+   "depth": "superficial",
+   "sds": 2,
+   "a": 107.04,
+   "b": 23.79,
+   "Rrange": [
+    0.32,
+    1.58
+   ]
+  },
+  {
+   "depth": "superficial",
+   "sds": 4,
+   "a": 106.98,
+   "b": 24.44,
+   "Rrange": [
+    0.31,
+    1.54
+   ]
+  },
+  {
+   "depth": "superficial",
+   "sds": 6,
+   "a": 106.88,
+   "b": 25.84,
+   "Rrange": [
+    0.29,
+    1.45
+   ]
+  },
+  {
+   "depth": "dermal",
+   "sds": 2,
+   "a": 107.3,
+   "b": 27.99,
+   "Rrange": [
+    0.28,
+    1.35
+   ]
+  },
+  {
+   "depth": "dermal",
+   "sds": 4,
+   "a": 107.3,
+   "b": 23.06,
+   "Rrange": [
+    0.34,
+    1.64
+   ]
+  },
+  {
+   "depth": "dermal",
+   "sds": 6,
+   "a": 107.22,
+   "b": 22,
+   "Rrange": [
+    0.36,
+    1.72
+   ]
+  },
+  {
+   "depth": "all",
    "sds": 2,
    "a": 107.59,
    "b": 31.59,
@@ -2057,6 +2118,7 @@
    ]
   },
   {
+   "depth": "all",
    "sds": 4,
    "a": 107.85,
    "b": 26.58,
@@ -2066,12 +2128,43 @@
    ]
   },
   {
+   "depth": "all",
    "sds": 6,
    "a": 108.07,
    "b": 25.87,
    "Rrange": [
     0.33,
     1.49
+   ]
+  },
+  {
+   "depth": "deep",
+   "sds": 2,
+   "a": 110.27,
+   "b": 71.34,
+   "Rrange": [
+    0.14,
+    0.56
+   ]
+  },
+  {
+   "depth": "deep",
+   "sds": 4,
+   "a": 110.21,
+   "b": 42.99,
+   "Rrange": [
+    0.23,
+    0.93
+   ]
+  },
+  {
+   "depth": "deep",
+   "sds": 6,
+   "a": 110.25,
+   "b": 36.39,
+   "Rrange": [
+    0.27,
+    1.1
    ]
   }
  ],
@@ -3518,6 +3611,262 @@
    ]
   },
   {
+   "depth": "superficial",
+   "name": "subcutis blood 0.5 % (fat-like)",
+   "err": [
+    4.91,
+    3.25
+   ]
+  },
+  {
+   "depth": "superficial",
+   "name": "subcutis +0.1 /cm at 940 nm (water, lipid)",
+   "err": [
+    4.96,
+    3.29
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "baseline",
+   "err": [
+    -0.58,
+    -0.34
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "blood volume x0.5",
+   "err": [
+    -0.57,
+    -0.34
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "blood volume x2",
+   "err": [
+    -0.61,
+    -0.33
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "venous share 0.5",
+   "err": [
+    -0.56,
+    -0.32
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "venous share 0.9",
+   "err": [
+    -0.6,
+    -0.35
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "SaO2 - SvO2 = 15",
+   "err": [
+    -0.55,
+    -0.32
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "SaO2 - SvO2 = 35",
+   "err": [
+    -0.61,
+    -0.36
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "scattering x0.8",
+   "err": [
+    -0.23,
+    -0.11
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "scattering x1.2",
+   "err": [
+    -0.7,
+    -0.42
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "melanin dose x0.67 (thinner epidermis)",
+   "err": [
+    -0.26,
+    -0.13
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "melanin dose x1.67 (thicker epidermis)",
+   "err": [
+    -1.14,
+    -0.7
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "light reference 1.3 %",
+   "err": [
+    -0.53,
+    -0.3
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "light reference 6.3 %",
+   "err": [
+    -0.69,
+    -0.42
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "subcutis blood 0.5 % (fat-like)",
+   "err": [
+    -0.6,
+    -0.35
+   ]
+  },
+  {
+   "depth": "dermal",
+   "name": "subcutis +0.1 /cm at 940 nm (water, lipid)",
+   "err": [
+    -0.51,
+    -0.29
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "baseline",
+   "err": [
+    -0.98,
+    -0.64
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "blood volume x0.5",
+   "err": [
+    -1.05,
+    -0.68
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "blood volume x2",
+   "err": [
+    -0.86,
+    -0.57
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "venous share 0.5",
+   "err": [
+    -0.98,
+    -0.65
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "venous share 0.9",
+   "err": [
+    -0.97,
+    -0.64
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "SaO2 - SvO2 = 15",
+   "err": [
+    -0.98,
+    -0.65
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "SaO2 - SvO2 = 35",
+   "err": [
+    -0.97,
+    -0.64
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "scattering x0.8",
+   "err": [
+    -0.75,
+    -0.48
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "scattering x1.2",
+   "err": [
+    -0.84,
+    -0.56
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "melanin dose x0.67 (thinner epidermis)",
+   "err": [
+    -0.69,
+    -0.46
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "melanin dose x1.67 (thicker epidermis)",
+   "err": [
+    -1.37,
+    -0.9
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "light reference 1.3 %",
+   "err": [
+    -0.99,
+    -0.65
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "light reference 6.3 %",
+   "err": [
+    -0.83,
+    -0.54
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "subcutis blood 0.5 % (fat-like)",
+   "err": [
+    -1.14,
+    -0.72
+   ]
+  },
+  {
+   "depth": "all",
+   "name": "subcutis +0.1 /cm at 940 nm (water, lipid)",
+   "err": [
+    -0.96,
+    -0.63
+   ]
+  },
+  {
    "depth": "deep",
    "name": "baseline",
    "err": [
@@ -3619,6 +3968,22 @@
    "err": [
     -2.85,
     -1.7
+   ]
+  },
+  {
+   "depth": "deep",
+   "name": "subcutis blood 0.5 % (fat-like)",
+   "err": [
+    -4.23,
+    -2.69
+   ]
+  },
+  {
+   "depth": "deep",
+   "name": "subcutis +0.1 /cm at 940 nm (water, lipid)",
+   "err": [
+    -4.63,
+    -2.75
    ]
   }
  ],

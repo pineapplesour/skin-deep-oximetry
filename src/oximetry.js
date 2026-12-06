@@ -24,6 +24,8 @@ export function zoneMua(nm, t, sa) {
   const out = new Float64Array(4);
   out[0] = muaEpidermis(nm, t.fmel);
   for (let k = 1; k < 4; k++) out[k] = t.blood[k] * mb + (1 - t.blood[k]) * base;
+  const extra = t.extraMua?.[nm]; // optional extra absorber per zone (e.g. water/lipid in the subcutis), cm^-1
+  if (extra) for (let k = 0; k < 4; k++) out[k] += extra[k] ?? 0;
   return { mua: out, base, arterial: muaBlood(nm, sa) - base };
 }
 
@@ -33,6 +35,7 @@ export function zoneMua(nm, t, sa) {
  *       sum(W) / photons = detected reflectance for the baseline medium.
  * returns { dc, acdc, meanL: [4] }
  *   acdc = -d ln(DC) for a unit arterial pulse = sum_k pulse_k * dmua_art * <L_k>
+ *   (first-order, small-pulse approximation; checked against a finite difference in test/oximetry.test.mjs)
  */
 export function measure(ring, photons, nm, t, sa, dcNoise = 1) {
   const { mua, base, arterial } = zoneMua(nm, t, sa);

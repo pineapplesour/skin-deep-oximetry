@@ -67,11 +67,12 @@ for (let ring = 0; ring < 3; ring++) for (const f of [0.02, 0.305]) {
 }
 
 // 3) light-skin calibration line vs published curves (linear fit SaO2[%] = a - b R over 70-100 %)
-const lines = [0, 1, 2].map(ring => {
-  const xs = SAS.map(s => ratioR(A.runs['1.0'], ring, { ...DEFAULT_TISSUE, fmel: 0.02, pulse: PULSE.all }, s).R);
+const lines = [];
+for (const [depth, pulse] of Object.entries(PULSE)) for (const ring of [0, 1, 2]) {
+  const xs = SAS.map(s => ratioR(A.runs['1.0'], ring, { ...DEFAULT_TISSUE, fmel: 0.02, pulse }, s).R);
   const c = polyfit(xs, SAS.map(s => s * 100), 1);
-  return { sds: [2, 4, 6][ring], a: r2(c[0]), b: r2(-c[1]), Rrange: [r2(Math.min(...xs)), r2(Math.max(...xs))] };
-});
+  lines.push({ depth, sds: [2, 4, 6][ring], a: r2(c[0]), b: r2(-c[1]), Rrange: [r2(Math.min(...xs)), r2(Math.max(...xs))] });
+}
 
 // 4) virtual-subject calibration experiment; test subjects read from the independent replicate tables
 const exp = {};
@@ -106,14 +107,16 @@ const sens = [];
     ['melanin dose x1.67 (thicker epidermis)', {}, '1.0', 1.67, 0.02],
     ['light reference 1.3 %', {}, '1.0', 1, 0.013],
     ['light reference 6.3 %', {}, '1.0', 1, 0.063],
+    ['subcutis blood 0.5 % (fat-like)', { blood: [0, 0.01, 0.005, 0.005] }, '1.0', 1, 0.02],
+    ['subcutis +0.1 /cm at 940 nm (water, lipid)', { extraMua: { 940: [0, 0, 0, 0.1] } }, '1.0', 1, 0.02],
   ];
-  for (const [depth, pulse] of [['superficial', PULSE.superficial], ['deep', PULSE.deep]]) for (const [name, over, sc, dose, ref] of variants) {
+  for (const [depth, pulse] of Object.entries(PULSE)) for (const [name, over, sc, dose, ref] of variants) {
     const T = f => ({ ...base, ...over, fmel: f, pulse });
     const set = A.runs[sc];
     const c = polyfit(SAS.map(s => ratioR(set, ring, T(ref), s).R), SAS, 2);
     sens.push({ depth, name, err: [0.75, 0.88].map(s => r2((polyval(c, ratioR(set, ring, T(Math.min(0.6, 0.305 * dose)), s).R) - s) * 100)) });
   }
-  for (const d of ['superficial', 'deep']) { const v = sens.filter(x => x.depth === d); console.log(d, 'range at 75%:', Math.min(...v.map(x => x.err[0])), Math.max(...v.map(x => x.err[0]))); }
+  for (const d of Object.keys(PULSE)) { const v = sens.filter(x => x.depth === d); console.log(d, 'range at 75%:', Math.min(...v.map(x => x.err[0])), Math.max(...v.map(x => x.err[0]))); }
 }
 
 // 7) comparison with measured data: dark minus light skin bias, finger probes, SaO2 60-70 % (Bickler et al. 2005)
@@ -121,5 +124,5 @@ const bickler = { source: 'Bickler, Feiner & Severinghaus, Anesthesiology 2005;1
 
 writeFileSync(join(ROOT, 'site', 'data', 'results.json'), JSON.stringify({ generated: new Date().toISOString(), photonsPerRun: A.manifest.photonsPerRun, bootstrapReps: NB, biasMap, paths, lines, experiment: exp, drift, sens, bickler }, null, 1));
 for (const b of biasMap.filter(b => b.fmel === 0.305)) console.log(b.depth.padEnd(12), b.sds + 'mm', b.err.join(' / '), 'rep', b.replicate.join(' / '), 'ci', JSON.stringify(b.ci));
-console.log(JSON.stringify(paths)); console.log(JSON.stringify(lines));
+console.log(JSON.stringify(paths)); console.table(lines);
 console.log('total', ((Date.now() - t0) / 1000).toFixed(0), 's');

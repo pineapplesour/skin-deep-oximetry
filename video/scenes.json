@@ -21,7 +21,7 @@
  },
  {
   "id": "drag",
-  "say": "The red band is where the arteries pulse. Watch what happens when I drag it deeper. The error shrinks, and then flips sign: the same dark skin now reads three points too low. Melanin does not just add error. Its direction depends on anatomy."
+  "say": "The red band is where the arteries pulse. Watch what happens when I drag it deeper. The error shrinks, and then flips sign: the same dark skin now reads three points too low. Melanin's error depends on where the pulse sits, and when the pulse is spread through the dermis it shrinks to about one point."
  },
  {
   "id": "depth",
@@ -37,7 +37,7 @@
  },
  {
   "id": "method",
-  "say": "The simulator passes ten automated tests, from the van de Hulst benchmark to a direct layered simulation, and every key number has a bootstrap interval and an independent re-run. Without any fitting, its light-skin calibration line lands next to the commercial one, and its shallow-pulse error is the same size as measured dark-skin errors on real finger oximeters. The limits are listed too: reflectance only, literature-average tissue, no patient data."
+  "say": "The simulator passes twelve automated tests, from the van de Hulst benchmark to a direct layered simulation, and every key number has a bootstrap interval and an independent re-run. Without any fitting, the light-skin calibration slope lands next to real devices whenever the pulse includes the dermis, but not for the deep-only extreme, which is a clue about where real pulses sit. The limits are listed too: reflectance only, literature-average tissue, no patient data."
  },
  {
   "id": "close",
