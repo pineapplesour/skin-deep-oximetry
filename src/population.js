@@ -4,7 +4,8 @@
 import { rng } from './mc.js';
 import { DEFAULT_TISSUE, measure, linfit } from './oximetry.js';
 
-export const SAO2_GRID = [0.70, 0.75, 0.80, 0.85, 0.88, 0.90, 0.92, 0.94, 0.96, 0.98, 1.00];
+// dense just below 88 % so the occult-hypoxemia rule (true < 88 %, shown >= 92 %) can actually be triggered
+export const SAO2_GRID = [0.70, 0.75, 0.80, 0.84, 0.86, 0.87, 0.88, 0.90, 0.92, 0.94, 0.96, 0.98, 1.00];
 export const GROUPS = [
   { key: 'light', lo: 0.013, hi: 0.063 },
   { key: 'moderate', lo: 0.11, hi: 0.16 },
@@ -27,19 +28,19 @@ export function makeSubjects(n, seed = 7, pulseMode = 'mixed') {
     else pulse = pulseMode.slice();
     out.push({ id: i, group: grp.key, fmel, blood, scale, pulse,
       venousShare: 0.65 + 0.2 * r(), avDiff: 0.2 + 0.1 * r(),
-      noise: { led660: 0.05 * gauss(r), led940: 0.05 * gauss(r), led530: 0.05 * gauss(r) } });
+      noise: { led660: gauss(r), led940: gauss(r), led530: gauss(r) } }); // unit normals, scaled by ledSd
   }
   return out;
 }
 
 /** simulated device readout for one subject at one SaO2 */
-export function reading(runs, ring, subj, sa, rNoise = 0) {
+export function reading(runs, ring, subj, sa, rNoise = 0, ledSd = 0.05) {
   const t = { ...DEFAULT_TISSUE, fmel: subj.fmel, blood: subj.blood, pulse: subj.pulse, venousShare: subj.venousShare, avDiff: subj.avDiff };
   const set = runs[subj.scale.toFixed(1)];
-  const red = measure(set[660].rings[ring], set[660].photons, 660, t, sa, Math.exp(subj.noise.led660));
-  const ir = measure(set[940].rings[ring], set[940].photons, 940, t, sa, Math.exp(subj.noise.led940));
+  const red = measure(set[660].rings[ring], set[660].photons, 660, t, sa, Math.exp(ledSd * subj.noise.led660));
+  const ir = measure(set[940].rings[ring], set[940].photons, 940, t, sa, Math.exp(ledSd * subj.noise.led940));
   const out = { sa, R: (red.acdc / ir.acdc) * (1 + rNoise), pi: Math.log(ir.dc / red.dc) };
-  if (set[530]) { const gr = measure(set[530].rings[ring], set[530].photons, 530, t, sa, Math.exp(subj.noise.led530)); out.pi2 = Math.log(ir.dc / gr.dc); }
+  if (set[530]) { const gr = measure(set[530].rings[ring], set[530].photons, 530, t, sa, Math.exp(ledSd * subj.noise.led530)); out.pi2 = Math.log(ir.dc / gr.dc); }
   return out;
 }
 
@@ -56,11 +57,16 @@ const feats = {
  *           'pigment' = R + pigment index ln(DC940/DC660), all training subjects
  *           'pigment+green' = adds a 530 nm DC ratio
  */
-export function experiment(runs, { ring = 1, n = 300, seed = 7, pulseMode = 'mixed', rNoiseSd = 0.01 } = {}) {
+export function experiment(runs, { ring = 1, n = 300, seed = 7, pulseMode = 'mixed', rNoiseSd = 0.01, ledSd = 0.05, testRuns = runs, boot = 500 } = {}) {
+  // Training subjects are read from `runs`; held-out test subjects from `testRuns`, which can be photon
+  // tables from an independent Monte Carlo run (different seed), so the test also carries fresh MC noise.
   const subs = makeSubjects(n, seed, pulseMode);
   const r = rng(seed + 1);
   const rows = [];
-  for (const s of subs) for (const sa of SAO2_GRID) rows.push({ ...reading(runs, ring, s, sa, rNoiseSd * gauss(r)), group: s.group, train: s.id % 2 === 0, fmel: s.fmel });
+  for (const s of subs) {
+    const train = s.id % 2 === 0;
+    for (const sa of SAO2_GRID) rows.push({ ...reading(train ? runs : testRuns, ring, s, sa, rNoiseSd * gauss(r), ledSd), group: s.group, train, fmel: s.fmel, sid: s.id });
+  }
   const train = rows.filter(x => x.train), test = rows.filter(x => !x.train);
   const fit = (rowsIn, f) => linfit(rowsIn.map(f), rowsIn.map(x => x.sa));
   const models = {
@@ -82,10 +88,18 @@ export function experiment(runs, { ring = 1, n = 300, seed = 7, pulseMode = 'mix
       const low = ts.filter(x => x.sa < 0.88);
       const occult = low.filter(x => pred(x) >= 0.92).length;
       const lowSat = ts.map((x, i) => [x, err[i]]).filter(([x]) => x.sa <= 0.85);
-      res[name].groups[g.key] = { n: ts.length, bias: mean, rmse, occult, lowN: low.length,
+      // 95 % bootstrap interval of the low-saturation mean error, resampling test subjects
+      const per = new Map(); lowSat.forEach(([x, e]) => { const v = per.get(x.sid) ?? []; v.push(e); per.set(x.sid, v); });
+      const subjMeans = [...per.values()].map(v => v.reduce((a, b) => a + b, 0) / v.length);
+      const rb = rng(seed + 99), bs = [];
+      for (let k = 0; k < boot; k++) { let t = 0; for (let j = 0; j < subjMeans.length; j++) t += subjMeans[Math.floor(rb() * subjMeans.length)]; bs.push(t / subjMeans.length); }
+      bs.sort((a, b) => a - b);
+      res[name].groups[g.key] = { n: ts.length, subjects: per.size, bias: mean, rmse, occult, lowN: low.length,
         biasLow: lowSat.reduce((a, [, e]) => a + e, 0) / lowSat.length,
+        biasLowCI: [bs[Math.floor(0.025 * boot)], bs[Math.floor(0.975 * boot)]],
+        maxErr: Math.max(...err),
         byS: SAO2_GRID.map(sa => { const e = ts.map((x, i) => [x, err[i]]).filter(([x]) => x.sa === sa).map(([, e]) => e); return e.reduce((a, b) => a + b, 0) / e.length; }) };
     }
   }
-  return { ring, n, seed, pulseMode, sao2: SAO2_GRID, results: res };
+  return { ring, n, seed, pulseMode, ledSd, independentTest: testRuns !== runs, sao2: SAO2_GRID, results: res };
 }

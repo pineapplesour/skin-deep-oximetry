@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { simulate, fresnel, sampleHG, rng } from '../src/mc.js';
+import { simulate, simulateLayered, fresnel, sampleHG, rng } from '../src/mc.js';
 
 test('Fresnel: normal incidence and total internal reflection', () => {
   assert.ok(Math.abs(fresnel(1.4, 1.0, 1) - (0.4 / 2.4) ** 2) < 1e-12);
@@ -54,17 +54,16 @@ test('spatially resolved reflectance agrees with diffusion theory far from the s
   }
 });
 
-test('perturbation: adding absorption after the run matches a direct run with that absorption', () => {
-  const base = { mus: 150, g: 0.9, nIn: 1.4, nOut: 1, zones: [0.01, 0.05], rings: [[0.2, 0.4]], zCut: 3, photons: 60000 };
-  const white = simulate({ ...base, mua: 0.2, seed: 6 });
-  const dmua = [3, 0.5, 1.0];
-  const d = white.rings[0].data; let s = 0;
-  for (let i = 0; i < d.length; i += 4) s += d[i] * Math.exp(-(dmua[0] * d[i + 1] + dmua[1] * d[i + 2] + dmua[2] * d[i + 3]));
-  const post = s / base.photons;
-  // direct run: layered absorption is equivalent; emulate with a single zone check via uniform dmua
-  const uni = 0.8; let su = 0; for (let i = 0; i < d.length; i += 4) su += d[i] * Math.exp(-uni * (d[i + 1] + d[i + 2] + d[i + 3]));
-  const direct = simulate({ ...base, mua: 0.2 + uni, seed: 7 });
-  const dd = direct.rings[0].data; let sd = 0; for (let i = 0; i < dd.length; i += 4) sd += dd[i];
-  assert.ok(Math.abs((su / base.photons) / (sd / base.photons) - 1) < 0.05, `post=${su / base.photons} direct=${sd / base.photons}`);
-  assert.ok(post > 0 && post < white.rings[0].sumW);
+test('perturbation: layered absorption added after the run matches a direct layered (MCML-style) run', () => {
+  // the app adds melanin and blood per depth zone after the run; check that against an independent
+  // direct simulation in which each zone has its own absorption (different seed, different estimator)
+  const zones = [0.01, 0.05], rings = [[0.2, 0.4]], mus = 150, g = 0.9, photons = 80000;
+  const white = simulate({ mua: 0.2, mus, g, nIn: 1.4, nOut: 1, zones, rings, zCut: 3, photons, seed: 6 });
+  for (const zoneMua of [[0.2, 0.2, 0.2], [3.2, 0.7, 1.2], [20, 0.5, 0.5]]) {
+    const d = white.rings[0].data; let s = 0;
+    for (let i = 0; i < d.length; i += 4) s += d[i] * Math.exp(-((zoneMua[0] - 0.2) * d[i + 1] + (zoneMua[1] - 0.2) * d[i + 2] + (zoneMua[2] - 0.2) * d[i + 3]));
+    const post = s / photons;
+    const [direct] = simulateLayered({ zoneMua, mus, g, zones, rings, photons, seed: 7, zCut: 3 });
+    assert.ok(Math.abs(post / direct - 1) < 0.04, `zoneMua=${zoneMua} post=${post} direct=${direct}`);
+  }
 });

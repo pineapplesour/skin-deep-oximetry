@@ -94,7 +94,7 @@ function photonStats() {
   $('#photonStats').innerHTML = [
     ['Photons per run', (run.photons / 1e6).toFixed(0) + ' million'],
     ['Come back out (660 nm)', pct(run.Rd, 0) + '%'],
-    ['Reach the 4 mm detector', pct(run.rings[1].seen / run.photons, 1) + '% (660) · ' + pct(ir.rings[1].seen / ir.photons, 1) + '% (940)'],
+    ['Reach the 4 mm detector*', pct(run.rings[1].seen / run.photons, 1) + '% (660) · ' + pct(ir.rings[1].seen / ir.photons, 1) + '% (940)'],
     ['Reduced scattering', run.musp.toFixed(1) + ' / ' + ir.musp.toFixed(1) + ' cm⁻¹'],
   ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('#tracerLegend').innerHTML = `<span><i style="background:${skinColor(state.fmel)}"></i>epidermis</span><span><i style="background:#f2dcd6"></i>dermis</span><span><i style="background:#f7efd9"></i>subcutis</span><span><i style="background:#f04452"></i>selected detector</span>`;
@@ -197,7 +197,12 @@ function renderBias() {
     ['Red path, superficial dermis', `${l660[1].toFixed(2)} → <b class="down">${d660[1].toFixed(2)} mm</b>`],
     ['Red path, subcutis', `${l660[3].toFixed(2)} → <b class="up">${d660[3].toFixed(2)} mm</b>`],
     ['Infrared, superficial dermis', `${l940[1].toFixed(2)} → ${d940[1].toFixed(2)} mm`],
-  ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('') + `<div><span>light 2% → dark 30.5% melanin, ${[2, 4, 6][state.ring]} mm detector</span><b></b></div>`;
+  ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+  $('#pathNote').textContent = `Light 2% → dark 30.5% melanin, ${[2, 4, 6][state.ring]} mm detector, all three dermal layers pulsating.`;
+  const si = results.biasMap[0].sa.indexOf(state.biasSa);
+  const ends = results.biasMap.filter(b => b.fmel === 0.305 && b.ring === state.ring && (b.depth === 'superficial' || b.depth === 'deep'));
+  $('#biasCi').textContent = si < 0 ? '' : 'Dark-skin end points with 95% bootstrap intervals (100 resamples of the photon tables) and an independent simulation run: ' +
+    ends.map(b => `${b.depth === 'deep' ? 'deep' : 'shallow'} ${sign(b.err[si])} [${b.ci[si].map(v => v.toFixed(1)).join(', ')}], replicate ${sign(b.replicate[si])}`).join('; ') + '.';
 }
 
 // ---------- screen 4: calibration experiment ----------
@@ -216,12 +221,15 @@ function renderFix() {
   const ymax = Math.max(1, ...vals.map(Math.abs)) * 1.15;
   const Y = v => T + (ymax - v) / (2 * ymax) * (H - T - B);
   const gw = (W - L - 20) / 3, bw = gw / 4.2;
-  let s = `<text x="${L}" y="16">mean error at SaO2 70-85% (points), held-out virtual subjects</text>`;
+  let s = `<text x="${L}" y="16">mean error at SaO2 70-87% (points), held-out subjects, 95% interval</text>`;
   for (let v = -Math.floor(ymax); v <= ymax; v += 1) s += `<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#4e5968' : '#e5e8eb'}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v > 0 ? '+' : ''}${v}</text>`;
   groups.forEach((g, gi) => {
     METHODS.forEach((m, mi) => {
       const v = res[m.key].groups[g].biasLow, x = L + gi * gw + 14 + mi * (bw + 6);
-      s += `<rect x="${x}" y="${Math.min(Y(v), Y(0))}" width="${bw}" height="${Math.max(1, Math.abs(Y(v) - Y(0)))}" rx="6" fill="${m.color}"/><text x="${x + bw / 2}" y="${v >= 0 ? Y(v) - 6 : Y(v) + 16}" text-anchor="middle" style="fill:#333d4b;font-weight:700">${sign(v)}</text>`;
+      const ci = res[m.key].groups[g].biasLowCI;
+      s += `<rect x="${x}" y="${Math.min(Y(v), Y(0))}" width="${bw}" height="${Math.max(1, Math.abs(Y(v) - Y(0)))}" rx="6" fill="${m.color}"/>`;
+      s += `<line x1="${x + bw / 2}" x2="${x + bw / 2}" y1="${Y(ci[0])}" y2="${Y(ci[1])}" stroke="#333d4b" stroke-width="1.5"/><line x1="${x + bw / 2 - 5}" x2="${x + bw / 2 + 5}" y1="${Y(ci[0])}" y2="${Y(ci[0])}" stroke="#333d4b" stroke-width="1.5"/><line x1="${x + bw / 2 - 5}" x2="${x + bw / 2 + 5}" y1="${Y(ci[1])}" y2="${Y(ci[1])}" stroke="#333d4b" stroke-width="1.5"/>`;
+      s += `<text x="${x + bw / 2}" y="${v >= 0 ? Math.min(Y(v), Y(ci[1])) - 6 : Math.max(Y(v), Y(ci[0])) + 16}" text-anchor="middle" style="fill:#333d4b;font-weight:700">${sign(v)}</text>`;
     });
     s += `<text x="${L + gi * gw + gw / 2}" y="${H - B + 24}" text-anchor="middle" style="font-weight:700;fill:#333d4b">${g} skin</text>`;
   });
@@ -230,16 +238,17 @@ function renderFix() {
   const dk = k => res[k].groups.dark;
   const n = ex.n;
   const txt = {
-    superficial: ['A pigment-aware calibration removes the melanin error.', `When every subject's pulse sits in the superficial dermis, a curve built on light skin reads dark skin ${sign(dk('legacy').biasLow)} points high at low saturation. Adding one number the device already measures, the infrared/red brightness ratio, brings it to ${sign(dk('pigment').biasLow)}.`],
-    deep: ['Same fix, opposite direction.', `With deep pulsation the light-skin curve reads dark skin ${sign(dk('legacy').biasLow)} points low. The pigment index again pulls it to ${sign(dk('pigment').biasLow)}, without hurting light skin.`],
-    mixed: ['When the pulse depth varies person to person, melanin is not the main error.', `Random depth per subject gives every group an RMS error of about ${dk('legacy').rmse.toFixed(1)} points and the pigment index cannot help (${sign(dk('pigment').biasLow)} for dark skin). In this model the person-to-person anatomy matters as much as skin tone, which is why the FDA now asks for 150+ diverse subjects instead of a formula.`],
+    superficial: ['A pigment-aware calibration removes most of the melanin error.', `When every subject's pulse sits in the superficial dermis, a curve built on light skin reads dark skin ${sign(dk('legacy').biasLow)} points high at low saturation. Adding one number the device already measures, the infrared/red brightness ratio, brings it to ${sign(dk('pigment').biasLow)}. A diverse panel without it only gets to ${sign(dk('diverse').biasLow)}.`],
+    deep: ['Same fix, opposite direction.', `With deep pulsation the light-skin curve reads dark skin ${sign(dk('legacy').biasLow)} points low. The pigment index pulls it to ${sign(dk('pigment').biasLow)}.`],
+    mixed: ['When the pulse depth varies person to person, melanin is not the main error.', `Random depth per subject gives every group an RMS error of about ${dk('legacy').rmse.toFixed(1)} points, and the pigment index makes dark skin worse (${sign(dk('pigment').biasLow)}), because depth also changes the brightness ratio. Here a formula cannot replace testing on diverse people, consistent with the FDA's 2025 draft guidance asking for 150+ subjects across skin tones.`],
   }[state.fixMode];
   $('#fixTitle').textContent = txt[0]; $('#fixText').textContent = txt[1];
   $('#fixKv').innerHTML = [
-    ['Virtual subjects', `${n} (half train, half test), 11 saturations each`],
+    ['Virtual subjects', `${n}: half fit, half tested on an independent simulation run`],
     ['Dark skin RMS error', `${dk('legacy').rmse.toFixed(2)} → ${dk('pigment').rmse.toFixed(2)} points`],
+    ['LED or contact drift 5 / 15 / 30%', state.fixMode === 'mixed' ? 'not tested' : results.drift.filter(d => d.mode === state.fixMode).map(d => sign(d.pigment)).join(' / ')],
     ['Adding a 530 nm LED', res['pigment+green'] ? `${sign(dk('pigment+green').biasLow + 0)} vs ${sign(dk('pigment').biasLow)} without it` : 'n/a'],
-    ['Occult hypoxemia cases', `${['legacy', 'pigment'].map(k => res[k].groups.dark.occult).join(' → ')} of ${dk('legacy').lowN} low readings`],
+    ['Occult hypoxemia (true <88, shows ≥92)', `${dk('legacy').occult} of ${dk('legacy').lowN} dark-skin readings`],
   ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
 }
 
@@ -250,8 +259,19 @@ function render() {
   if (state.screen === 2) renderTry();
   if (state.screen === 3) renderBias();
   if (state.screen === 4) renderFix();
+  if (state.screen === 5) renderCompare();
 }
 window.addEventListener('resize', () => state.screen === 2 && renderTry());
+function renderCompare() {
+  if (!results) return;
+  const L = results.lines, b = results.bickler, at = (d, ring) => results.biasMap.find(x => x.depth === d && x.ring === ring && x.fmel === 0.305).err[0];
+  $('#compare').innerHTML = [
+    ['Light-skin calibration line, this model', L.map(l => `${l.a.toFixed(1)} - ${l.b.toFixed(1)}R (${l.sds} mm)`).join(' · ')],
+    ['Published calibration lines', 'commercial approx. 110 - 25R; reflectance MC, Al-Halawani 2025: 110.8 - 30.0R'],
+    ['Dark minus light skin, measured', `+${b.devices.Nonin} to +${b.devices.Nellcor} points, 3 finger oximeters, SaO2 60-70% (Bickler 2005)`],
+    ['Dark minus light skin, this model', `SaO2 70%: shallow pulse ${sign(at('superficial', 0))} to ${sign(at('superficial', 1))}, deep pulse ${sign(at('deep', 0))} to ${sign(at('deep', 1))} (2-4 mm)`],
+  ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+}
 $('#links').innerHTML = [['Source code', REPO], ['README and methods', REPO + '#readme'], ['Sjoding et al. 2020', 'https://doi.org/10.1056/NEJMc2029240'], ['FDA draft guidance 2025', 'https://www.fda.gov/media/184896/download'], ['Jacques 1998 skin optics', 'https://omlc.org/news/jan98/skinoptics.html'], ['Prahl hemoglobin data', 'https://omlc.org/spectra/hemoglobin/summary.html']].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('');
 
 (async () => {

@@ -1,5 +1,6 @@
 // Precompute the Monte Carlo photon tables used by the web app.
-// usage: node scripts/simulate.mjs [photonsPerRun=2000000] [threads=8]
+// usage: node scripts/simulate.mjs [photonsPerRun=2000000] [threads=8] [seedOffset=0] [outDir=site/data]
+//   seedOffset != 0 gives an independent replicate (used as held-out test tables by scripts/experiment.mjs)
 // writes site/data/manifest.json and site/data/run_<nm>_s<scale>.bin (Float32: W,L0,L1,L2,L3 per photon)
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -17,17 +18,17 @@ const MAX_STORE = 24000;              // stored photons per ring per run (unbias
 const Z_CUT = 3;                      // cm, photons deeper than this never return to a 6 mm ring in practice
 
 if (isMainThread) {
-  const total = Number(process.argv[2] ?? 2e6), threads = Number(process.argv[3] ?? 8);
+  const total = Number(process.argv[2] ?? 2e6), threads = Number(process.argv[3] ?? 8), seedOff = Number(process.argv[4] ?? 0);
   const here = dirname(fileURLToPath(import.meta.url));
-  const out = join(here, '..', 'site', 'data'); mkdirSync(out, { recursive: true });
-  const manifest = { generated: new Date().toISOString(), g: G, nTissue: N_TISSUE, zones: ZONES, rings: RINGS, photonsPerRun: total, zCut: Z_CUT, runs: [] };
+  const out = process.argv[5] ? join(process.cwd(), process.argv[5]) : join(here, '..', 'site', 'data'); mkdirSync(out, { recursive: true });
+  const manifest = { generated: new Date().toISOString(), g: G, nTissue: N_TISSUE, zones: ZONES, rings: RINGS, photonsPerRun: total, seedOffset: seedOff, zCut: Z_CUT, runs: [] };
   const t0 = Date.now();
   for (const nm of WAVELENGTHS) for (const sc of SCALES) {
     const mus = sc * muspDermis(nm) / (1 - G), mua = muaSkinBaseline(nm);
     const per = Math.ceil(total / threads);
     const parts = await Promise.all(Array.from({ length: threads }, (_, k) => new Promise((res, rej) => {
       const w = new Worker(fileURLToPath(import.meta.url), { workerData: {
-        mua, mus, g: G, nIn: N_TISSUE, nOut: 1, photons: per, seed: 1000 * nm + Math.round(100 * sc) * 17 + k,
+        mua, mus, g: G, nIn: N_TISSUE, nOut: 1, photons: per, seed: 1000 * nm + Math.round(100 * sc) * 17 + k + 7919 * seedOff,
         zones: ZONES, rings: RINGS, maxStore: Math.ceil(MAX_STORE / threads), zCut: Z_CUT,
         radialBins: { dr: 0.01, n: 100 }, track: nm === 660 && sc === 1 && k === 0 ? 160 : 0 } });
       w.on('message', res); w.on('error', rej);

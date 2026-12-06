@@ -148,6 +148,7 @@ with sync_playwright() as p:
 
     def problem(tick):
         pg.goto(BASE); pg.wait_for_function("document.getElementById('status').textContent.startsWith('Loaded')", timeout=60000)
+        pg.add_style_tag(content=".bar{display:none!important}")  # captions use the bottom of the frame
         wait(1.0, tick); move(pg, ".facts .fact:nth-of-type(1)", tick); wait(3, tick); move(pg, ".facts .fact:nth-of-type(2)", tick)
     scene(pg, "problem", problem)
 
@@ -173,9 +174,8 @@ with sync_playwright() as p:
     scene(pg, "try", tryit)
 
     def drag(tick):
-        drag_band(pg, 0.42, tick, 2.5); wait(1.5, tick)
-        drag_band(pg, 0.9, tick, 2.5); move(pg, "#err", tick); wait(2.5, tick)
-        drag_band(pg, 0.22, tick, 2.0); wait(1.0, tick)
+        drag_band(pg, 0.45, tick, 2.0); wait(1.0, tick)
+        drag_band(pg, 0.9, tick, 2.0); move(pg, "#err", tick); wait(2.0, tick)
     scene(pg, "drag", drag)
 
     def depth(tick):
@@ -203,8 +203,10 @@ with sync_playwright() as p:
     def method(tick):
         click(pg, "#steps button[data-go='5']", tick, pause=1.0)
         move(pg, ".card:nth-of-type(1)", tick); wait(2.5, tick)
-        move(pg, ".card:nth-of-type(3)", tick); wait(2.5, tick)
-        scroll_to(pg, 400, tick, 1.0); move(pg, ".limits li:nth-of-type(1)", tick)
+        move(pg, ".card:nth-of-type(4)", tick); wait(2.5, tick)
+        scroll_to(pg, 330, tick, 1.0); move(pg, "#compare div:nth-of-type(1)", tick); wait(3, tick)
+        move(pg, "#compare div:nth-of-type(3)", tick); wait(3, tick)
+        scroll_to(pg, 700, tick, 1.0); move(pg, ".limits li:nth-of-type(1)", tick)
     scene(pg, "method", method)
 
     scene(pg, "close", lambda tick: pg.set_content(CLOSE))

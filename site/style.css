@@ -31,8 +31,8 @@ p b { color: var(--g900); }
 .facts, .kv { background: var(--g100); border-radius: var(--r); padding: 8px 20px; margin: 0 0 24px; }
 .fact, .kv div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
 .fact + .fact, .kv div + div { border-top: 1px solid var(--g200); }
-.fact span, .kv span { color: var(--g600); flex: none; }
-.fact b, .kv b { text-align: right; font-weight: 600; }
+.fact span, .kv span { color: var(--g600); flex: 0 1 auto; min-width: 0; }
+.fact b, .kv b { text-align: right; font-weight: 600; flex: 1 1 50%; min-width: 0; overflow-wrap: anywhere; }
 .kv b.up { color: var(--red); } .kv b.down { color: var(--blue); }
 
 .cta { display: block; width: 100%; max-width: 360px; height: 56px; border-radius: 16px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 700; transition: transform .15s cubic-bezier(.3,1.6,.5,1); }
@@ -102,3 +102,6 @@ input[type=range] { width: 100%; margin: 12px 0 4px; accent-color: var(--blue); 
   .bar { padding: 10px 16px; }
   #status { display: none; }
 }
+
+.note { font-size: 14px; color: var(--g600); margin: -8px 0 20px; }
+.method .kv b { max-width: 62%; }

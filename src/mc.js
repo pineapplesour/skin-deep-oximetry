@@ -168,3 +168,48 @@ function addPath(L, zlo, zhi, nz, z, uz, s) {
     if (hi > lo) L[k] += (hi - lo) * f;
   }
 }
+
+/**
+ * Direct (MCML-style) layered simulation used only to verify the perturbation method:
+ * every depth zone has its own absorption (zoneMua), same scattering; photons cross zone
+ * boundaries by spending their dimensionless optical path, and absorb with the local albedo.
+ * Returns detected reflectance (per launched photon) in each ring.
+ */
+export function simulateLayered({ zoneMua, mus, g = 0.9, nIn = 1.4, nOut = 1, zones, rings, photons, seed = 1, zCut = Infinity }) {
+  const rand = rng(seed), zlo = [0, ...zones], zhi = [...zones, Infinity], nz = zlo.length;
+  const det = rings.map(() => 0);
+  const rsp = fresnel(nOut, nIn, 1);
+  for (let p = 0; p < photons; p++) {
+    let x = 0, y = 0, z = 0, ux = 0, uy = 0, uz = 1, w = 1 - rsp, alive = true;
+    while (alive) {
+      let tau = -Math.log(rand()), k = 0;
+      while (tau > 0) {
+        k = 0; while (k < nz - 1 && (z > zhi[k] || (z === zhi[k] && uz > 0))) k++;
+        if (k > 0 && z === zlo[k] && uz < 0) k--;
+        const mut = mus + zoneMua[k], dist = tau / mut;
+        const dB = uz > 0 ? (zhi[k] - z) / uz : uz < 0 ? (z - zlo[k]) / -uz : Infinity;
+        if (dist <= dB) { x += ux * dist; y += uy * dist; z += uz * dist; tau = 0; }
+        else {
+          x += ux * dB; y += uy * dB; z = uz > 0 ? zhi[k] : zlo[k]; tau -= dB * mut;
+          if (k === 0 && uz < 0) { // skin surface
+            if (rand() < fresnel(nIn, nOut, Math.abs(uz))) uz = -uz;
+            else {
+              const rr = Math.hypot(x, y);
+              rings.forEach((r, i) => { if (rr >= r[0] && rr < r[1]) det[i] += w; });
+              alive = false; tau = 0;
+            }
+          }
+        }
+      }
+      if (!alive) break;
+      if (z > zCut) break;
+      k = 0; while (k < nz - 1 && z >= zhi[k]) k++;
+      w *= mus / (mus + zoneMua[k]);
+      const ct = sampleHG(g, rand()), st = Math.sqrt(1 - ct * ct), phi = 2 * Math.PI * rand(), cp = Math.cos(phi), sp = Math.sin(phi);
+      if (Math.abs(uz) > 0.99999) { ux = st * cp; uy = st * sp; uz = uz > 0 ? ct : -ct; }
+      else { const t = Math.sqrt(1 - uz * uz); const a = st * (ux * uz * cp - uy * sp) / t + ux * ct, b = st * (uy * uz * cp + ux * sp) / t + uy * ct; uz = -st * cp * t + uz * ct; ux = a; uy = b; }
+      if (w < 1e-4) { if (rand() < 0.1) w /= 0.1; else alive = false; }
+    }
+  }
+  return det.map(d => d / photons);
+}

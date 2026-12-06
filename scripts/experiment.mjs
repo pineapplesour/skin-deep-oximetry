@@ -1,42 +1,97 @@
-// Run the analyses shown in the app and README; writes site/data/results.json
+// Run every analysis shown in the app and README; writes site/data/results.json
 // usage: node scripts/experiment.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+//   needs site/data (seed 0 tables) and data-b (independent replicate:  node scripts/simulate.mjs 2000000 8 1 data-b)
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { loadRuns } from '../src/data.js';
 import { DEFAULT_TISSUE, ratioR, polyfit, polyval } from '../src/oximetry.js';
 import { experiment } from '../src/population.js';
+import { rng } from '../src/mc.js';
 
-const D = join(dirname(fileURLToPath(import.meta.url)), '..', 'site', 'data');
-const manifest = JSON.parse(readFileSync(join(D, 'manifest.json')));
-const runs = await loadRuns(manifest, f => readFileSync(join(D, f)).buffer.slice(0));
-const set = runs['1.0'];
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const load = async dir => {
+  const m = JSON.parse(readFileSync(join(dir, 'manifest.json')));
+  return { manifest: m, runs: await loadRuns(m, f => readFileSync(join(dir, f)).buffer.slice(0)) };
+};
+const A = await load(join(ROOT, 'site', 'data'));
+if (!existsSync(join(ROOT, 'data-b', 'manifest.json'))) { console.error('missing data-b: run  node scripts/simulate.mjs 2000000 8 1 data-b'); process.exit(1); }
+const Bt = await load(join(ROOT, 'data-b'));
 const SAS = []; for (let s = 70; s <= 100; s += 2) SAS.push(s / 100);
-export const PULSE_PRESETS = { superficial: [0, 1, 0, 0], dermal: [0, 1, 1, 0], deep: [0, 0, 0, 1], mixed: [0, 1, 1, 1] };
+const PULSE = { superficial: [0, 1, 0, 0], dermal: [0, 1, 1, 0], all: [0, 1, 1, 1], deep: [0, 0, 0, 1] };
 const FMEL = [0.02, 0.06, 0.135, 0.25, 0.305, 0.43];
+const SA_SHOW = [0.70, 0.75, 0.88, 0.97];
+const r2 = x => +x.toFixed(2);
 
-// 1) bias map: melanin-only error of a light-skin calibration, per pulsating depth and detector distance
-const biasMap = [];
-for (const [depth, pulse] of Object.entries(PULSE_PRESETS)) for (let ring = 0; ring < 3; ring++) {
-  const T = f => ({ ...DEFAULT_TISSUE, fmel: f, pulse });
-  const c = polyfit(SAS.map(s => ratioR(set, ring, T(0.02), s).R), SAS, 2);
-  for (const f of FMEL) biasMap.push({ depth, ring, sds: [2, 4, 6][ring], fmel: f,
-    err: [0.75, 0.88, 0.97].map(s => +((polyval(c, ratioR(set, ring, T(f), s).R) - s) * 100).toFixed(2)) });
+function biasTable(set, fmels = FMEL) {
+  const out = [];
+  for (const [depth, pulse] of Object.entries(PULSE)) for (let ring = 0; ring < 3; ring++) {
+    const T = f => ({ ...DEFAULT_TISSUE, fmel: f, pulse });
+    const c = polyfit(SAS.map(s => ratioR(set, ring, T(0.02), s).R), SAS, 2);
+    for (const f of fmels) out.push({ depth, ring, sds: [2, 4, 6][ring], fmel: f, err: SA_SHOW.map(s => (polyval(c, ratioR(set, ring, T(f), s).R) - s) * 100) });
+  }
+  return out;
 }
-// 2) why: mean path in each zone at 660 / 940 nm, light vs dark
-const paths = {};
-for (const f of [0.02, 0.305]) for (const nm of [660, 940]) {
-  const t = { ...DEFAULT_TISSUE, fmel: f };
-  const r = ratioR(set, 1, t, 0.9); paths[`${nm}_${f}`] = (nm === 660 ? r.red : r.ir).meanL.map(x => +(x * 10).toFixed(3)); // mm
+/** bootstrap: resample stored photons (with replacement) in every table */
+function resample(set, r) {
+  const out = {};
+  for (const [nm, run] of Object.entries(set)) out[nm] = { ...run, rings: run.rings.map(ring => {
+    const n = ring.data.length / 5, d = new Float32Array(ring.data.length);
+    for (let i = 0; i < n; i++) { const j = Math.floor(r() * n); d.set(ring.data.subarray(j * 5, j * 5 + 5), i * 5); }
+    return { ...ring, data: d };
+  }) };
+  return out;
 }
-// 3) virtual-subject calibration experiment (4 mm detector)
+
+// 1) bias map with 95 % bootstrap intervals and an independent-seed replicate
 const t0 = Date.now();
-const exp = {};
-for (const mode of ['mixed', 'superficial', 'deep']) {
-  exp[mode] = experiment(runs, { ring: 1, n: 300, seed: 7, pulseMode: mode === 'mixed' ? 'mixed' : PULSE_PRESETS[mode] });
-  for (const [m, r] of Object.entries(exp[mode].results)) console.log(mode, m.padEnd(14), Object.entries(r.groups).map(([g, v]) => `${g} bias ${v.bias.toFixed(2)} low ${v.biasLow.toFixed(2)} rmse ${v.rmse.toFixed(2)} occult ${v.occult}/${v.lowN}`).join(' | '));
+const base = biasTable(A.runs['1.0']);
+const rep = biasTable(Bt.runs['1.0']);
+const NB = 100, r = rng(2024), boots = [];
+for (let b = 0; b < NB; b++) boots.push(biasTable(resample(A.runs['1.0'], r), [0.02, 0.305]));
+const biasMap = base.map((row, i) => {
+  const o = { depth: row.depth, ring: row.ring, sds: row.sds, fmel: row.fmel, sa: SA_SHOW, err: row.err.map(r2), replicate: rep[i].err.map(r2) };
+  if (row.fmel === 0.305) {
+    const k = boots[0].findIndex(x => x.depth === row.depth && x.ring === row.ring && x.fmel === 0.305);
+    o.ci = SA_SHOW.map((_, s) => { const v = boots.map(bt => bt[k].err[s]).sort((a, b) => a - b); return [r2(v[Math.floor(0.025 * NB)]), r2(v[Math.floor(0.975 * NB) - 1])]; });
+  }
+  return o;
+});
+console.log('bias map + bootstrap', ((Date.now() - t0) / 1000).toFixed(0), 's');
+
+// 2) mean path per zone (mm), light vs dark, all three dermal layers pulsating, SaO2 75 %, every detector distance
+const paths = [];
+for (let ring = 0; ring < 3; ring++) for (const f of [0.02, 0.305]) {
+  const rr = ratioR(A.runs['1.0'], ring, { ...DEFAULT_TISSUE, fmel: f }, 0.75);
+  paths.push({ sds: [2, 4, 6][ring], fmel: f, red: rr.red.meanL.map(x => r2(x * 10)), ir: rr.ir.meanL.map(x => r2(x * 10)) });
 }
-console.log('experiment', ((Date.now() - t0) / 1000).toFixed(0), 's');
-writeFileSync(join(D, 'results.json'), JSON.stringify({ generated: new Date().toISOString(), photonsPerRun: manifest.photonsPerRun, biasMap, paths, experiment: exp }, null, 1));
-for (const b of biasMap.filter(b => b.fmel === 0.305)) console.log(b.depth.padEnd(12), b.sds + 'mm', b.err.join(' / '));
-console.log(paths);
+
+// 3) light-skin calibration line vs published curves (linear fit SaO2[%] = a - b R over 70-100 %)
+const lines = [0, 1, 2].map(ring => {
+  const xs = SAS.map(s => ratioR(A.runs['1.0'], ring, { ...DEFAULT_TISSUE, fmel: 0.02, pulse: PULSE.all }, s).R);
+  const c = polyfit(xs, SAS.map(s => s * 100), 1);
+  return { sds: [2, 4, 6][ring], a: r2(c[0]), b: r2(-c[1]), Rrange: [r2(Math.min(...xs)), r2(Math.max(...xs))] };
+});
+
+// 4) virtual-subject calibration experiment; test subjects read from the independent replicate tables
+const exp = {};
+for (const mode of ['superficial', 'deep', 'mixed']) {
+  exp[mode] = experiment(A.runs, { ring: 1, n: 300, seed: 7, pulseMode: mode === 'mixed' ? 'mixed' : PULSE[mode], testRuns: Bt.runs });
+  for (const [m, x] of Object.entries(exp[mode].results)) console.log(mode, m.padEnd(14), Object.entries(x.groups).map(([g, v]) => `${g} ${v.biasLow.toFixed(2)} [${v.biasLowCI.map(c => c.toFixed(2)).join(',')}] rmse ${v.rmse.toFixed(2)} occ ${v.occult}/${v.lowN} max ${v.maxErr.toFixed(1)}`).join(' | '));
+}
+// 5) how much LED / contact drift can the pigment index tolerate?
+const drift = [];
+for (const ledSd of [0.05, 0.15, 0.30]) for (const mode of ['superficial', 'deep']) {
+  const e = experiment(A.runs, { ring: 1, n: 300, seed: 7, pulseMode: PULSE[mode], testRuns: Bt.runs, ledSd, boot: 200 });
+  const g = k => e.results[k].groups.dark;
+  drift.push({ ledSd, mode, legacy: r2(g('legacy').biasLow), diverse: r2(g('diverse').biasLow), pigment: r2(g('pigment').biasLow), pigmentCI: g('pigment').biasLowCI.map(r2), rmseDiverse: r2(g('diverse').rmse), rmsePigment: r2(g('pigment').rmse) });
+}
+console.table(drift);
+
+// 6) comparison with measured data: dark minus light skin bias, finger probes, SaO2 60-70 % (Bickler et al. 2005)
+const bickler = { source: 'Bickler, Feiner & Severinghaus, Anesthesiology 2005;102:715', sao2: '60-70%', devices: { Nonin: 2.35, Novametrix: 3.38, Nellcor: 4.30 } };
+
+writeFileSync(join(ROOT, 'site', 'data', 'results.json'), JSON.stringify({ generated: new Date().toISOString(), photonsPerRun: A.manifest.photonsPerRun, bootstrapReps: NB, biasMap, paths, lines, experiment: exp, drift, bickler }, null, 1));
+for (const b of biasMap.filter(b => b.fmel === 0.305)) console.log(b.depth.padEnd(12), b.sds + 'mm', b.err.join(' / '), 'rep', b.replicate.join(' / '), 'ci', JSON.stringify(b.ci));
+console.log(JSON.stringify(paths)); console.log(JSON.stringify(lines));
+console.log('total', ((Date.now() - t0) / 1000).toFixed(0), 's');
