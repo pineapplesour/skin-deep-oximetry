@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skin Deep - a photon-level lab for skin-tone bias in pulse oximetry</title>
+<meta name="description" content="Monte Carlo photon transport in skin, run in your browser, to measure how melanin shifts pulse-oximeter readings and when a calibration can remove it.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Skin Deep</div>
+  <nav class="steps" id="steps" aria-label="Sections">
+    <button data-go="0">Problem</button>
+    <button data-go="1">Photons</button>
+    <button data-go="2">Try it</button>
+    <button data-go="3">Depth</button>
+    <button data-go="4">Fix</button>
+    <button data-go="5">Method</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 0: problem -->
+  <section class="screen" data-screen="0">
+    <div class="hero">
+      <p class="eyebrow">Biology &amp; Healthcare</p>
+      <h1>A pulse oximeter can say <span class="hl">94%</span><br>while the blood is at <span class="hl">86%</span>.</h1>
+      <p class="lead">In 10,789 paired hospital measurements, this "occult hypoxemia" was found in
+        <b>11.7%</b> of Black patients and <b>3.6%</b> of White patients (Sjoding et al., NEJM 2020).</p>
+      <div class="facts">
+        <div class="fact"><span>Question</span><b>How much of that can the optics of melanin cause?</b></div>
+        <div class="fact"><span>Method</span><b>Monte Carlo photon transport in 4-layer skin, 18 million photons</b></div>
+        <div class="fact"><span>Runs</span><b>In your browser, no install, every number reproducible</b></div>
+      </div>
+      <button class="cta" data-next>Follow a photon</button>
+    </div>
+  </section>
+
+  <!-- 1: photons -->
+  <section class="screen" data-screen="1" hidden>
+    <div class="split">
+      <div class="visual">
+        <canvas id="tracer" width="720" height="460" aria-label="Photon paths in a skin cross-section"></canvas>
+        <div class="legend" id="tracerLegend"></div>
+      </div>
+      <div class="side">
+        <h2>Light zig-zags through skin before it comes back.</h2>
+        <p>A 660 nm photon scatters about every <b id="mfp">45 µm</b>. The detector only sees the few that
+          wander back to the surface a few millimetres away, and their path tells you where they have been.</p>
+        <div class="kv" id="photonStats"></div>
+        <button class="cta" id="fire">Fire 300 photons now</button>
+        <button class="ghost" data-next>Next: change the skin</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2: try it -->
+  <section class="screen" data-screen="2" hidden>
+    <div class="split">
+      <div class="visual">
+        <div class="readout">
+          <div class="big"><span id="spo2">--</span><small>%</small></div>
+          <div class="sub">device reading &nbsp;·&nbsp; true SaO2 <b id="saTrue">--</b>%</div>
+          <div class="err" id="err">--</div>
+        </div>
+        <div class="tissue" id="tissue" aria-label="Drag the red band to move the pulsating arteries">
+          <div class="layer epi" id="epiLayer"><span>epidermis + melanin</span></div>
+          <div class="layer d1"><span>superficial dermis</span></div>
+          <div class="layer d2"><span>deep dermis</span></div>
+          <div class="layer d3"><span>subcutis</span></div>
+          <div class="artery" id="artery" tabindex="0" role="slider" aria-label="Depth of pulsating blood" aria-valuemin="0" aria-valuemax="100"><span>pulsating blood</span></div>
+        </div>
+        <p class="hint">Drag the red band up or down.</p>
+      </div>
+      <div class="side">
+        <h2 id="tryTitle">Darker skin, same blood.</h2>
+        <label class="ctl">Melanin in the epidermis <b id="fmelV"></b>
+          <input type="range" id="fmel" min="0.013" max="0.43" step="0.001" value="0.305">
+          <div class="ticks"><span>light 1-6%</span><span>moderate 11-16%</span><span>dark 18-43%</span></div>
+        </label>
+        <label class="ctl">True arterial saturation <b id="saV"></b>
+          <input type="range" id="sa" min="0.70" max="1" step="0.01" value="0.86">
+        </label>
+        <div class="ctl">Detector distance
+          <div class="seg" id="sds"><button data-v="0">2 mm</button><button data-v="1" class="on">4 mm</button><button data-v="2">6 mm</button></div>
+        </div>
+        <div class="kv" id="tryKv"></div>
+        <button class="ghost" data-next>Why does depth matter?</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3: depth decides the sign -->
+  <section class="screen" data-screen="3" hidden>
+    <div class="split">
+      <div class="visual">
+        <svg id="biasChart" viewBox="0 0 640 400" role="img" aria-label="Reading error against melanin for four depths of pulsating blood"></svg>
+      </div>
+      <div class="side">
+        <h2>Where the pulse sits decides whether darker skin reads high or low.</h2>
+        <p>Melanin absorbs red light about 3x more than infrared. It removes the red photons that skim the top of the skin, so the red photons that survive have spent
+          <b id="pathShift">less</b> time near the surface. If the pulsating blood is shallow, the red pulse looks weaker and the device reads too high. If it is deep, the opposite.</p>
+        <div class="kv" id="pathKv"></div>
+        <div class="ctl">True saturation
+          <div class="seg" id="biasSa"><button data-v="0.75" class="on">75%</button><button data-v="0.88">88%</button><button data-v="0.97">97%</button></div>
+        </div>
+        <button class="ghost" data-next>Can a device correct for it?</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4: fix -->
+  <section class="screen" data-screen="4" hidden>
+    <div class="split">
+      <div class="visual">
+        <svg id="fixChart" viewBox="0 0 640 400" role="img" aria-label="Mean reading error per skin group and calibration method"></svg>
+      </div>
+      <div class="side">
+        <h2 id="fixTitle">A pigment-aware calibration removes the melanin error.</h2>
+        <p id="fixText"></p>
+        <div class="ctl">Virtual subjects whose pulsating blood is
+          <div class="seg" id="fixMode"><button data-v="superficial" class="on">shallow</button><button data-v="deep">deep</button><button data-v="mixed">varies per person</button></div>
+        </div>
+        <div class="kv" id="fixKv"></div>
+        <button class="ghost" data-next>How do we know the simulator is right?</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5: method -->
+  <section class="screen" data-screen="5" hidden>
+    <div class="method">
+      <h2>Checked against physics before trusting it.</h2>
+      <div class="cards">
+        <div class="card"><b>van de Hulst benchmark</b><span>slab, albedo 0.9, g 0.75, optical depth 2: reflectance 0.0965 vs 0.0974, transmission 0.6620 vs 0.6610</span></div>
+        <div class="card"><b>Beer-Lambert limit</b><span>no scattering: transmission equals e<sup>-µa d</sup> within 0.6%</span></div>
+        <div class="card"><b>Diffusion theory</b><span>reflectance vs distance within 25% of Farrell 1992 and Kienle-Patterson 1997 from 3 to 11 mm</span></div>
+        <div class="card"><b>Perturbation check</b><span>absorption added after the run matches a direct run within 5%</span></div>
+        <div class="card"><b>Energy</b><span>specular + reflected + transmitted + absorbed = 1 within 1%</span></div>
+        <div class="card"><b>Optical data</b><span>Prahl hemoglobin table, Jacques 1998 melanin, dermis scattering and skin baseline</span></div>
+      </div>
+      <h3>What this model cannot tell you</h3>
+      <ul class="limits">
+        <li>It is a reflectance sensor (watch, forehead, ring). Most hospital probes shine through the finger; that geometry is not simulated yet.</li>
+        <li>Skin layers are flat and blood is spread evenly inside each layer. Real vessels are discrete.</li>
+        <li>Melanin, blood and scattering values are literature averages, not measured people. No real patient data were used.</li>
+        <li>It isolates optics. Calibration populations, low perfusion, motion and device firmware are not modelled, and they matter.</li>
+      </ul>
+      <div class="links" id="links"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="bar">
+  <button class="ghost small" id="prev">Back</button>
+  <span id="status">Loading photon tables...</span>
+  <button class="cta small" id="next">Next</button>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

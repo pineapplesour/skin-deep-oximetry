@@ -1,0 +1,11 @@
+{
+  "name": "skin-deep-oximetry",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "simulate": "node scripts/simulate.mjs 2000000 8",
+    "experiment": "node scripts/experiment.mjs",
+    "build": "sh scripts/build.sh"
+  }
+}
