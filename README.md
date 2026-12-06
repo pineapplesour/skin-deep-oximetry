@@ -47,6 +47,17 @@ Reflectance sensor (LED and detector side by side, as in watches, rings and fore
 
 6. **Limits.** When the depth of the pulsating blood varies from person to person, that variation dominates (RMS about 2 points in every skin group) and the pigment index makes dark skin slightly worse, because depth also changes the brightness ratio. No held-out reading met the Sjoding occult-hypoxemia rule (true below 88%, shown 92% or more; 300 such dark-skin readings per scenario, including true 86% and 87%): at 86-87% the melanin bias was about 3-4 points, short of the 5-6 needed. In this model optics explains part of the bias, and the rest must come from elsewhere (calibration populations, perfusion, probe site, firmware). That is consistent with, not the reason for, the FDA's 2025 draft guidance asking for 150+ diverse subjects.
 
+7. **In a hospital finger clip the melanin effect leans towards overestimation, the clinical direction.** Transmission model: LED on the nail side, detector (6 mm wide) under the pad, a 10 mm slab with skin on both faces and a blood-rich pulp, 4 million photons per wavelength (`scripts/finger.mjs`). Error at SaO2 75%, dark vs light skin, with an independent re-run in brackets:
+
+   | pulsating blood | melanin on pad only, 30.5% | pad only, 10% (palmar skin is lighter) | both faces, 30.5% |
+   |---|---|---|---|
+   | superficial dermis | +1.5 (+1.4) | +1.7 (+1.7) | **+3.4 (+3.4)** |
+   | deep dermis | -0.2 (-0.3) | +0.2 (+0.1) | -0.4 (-0.6) |
+   | pulp | -0.2 (-0.3) | -0.1 (-0.1) | -0.5 (-0.7) |
+   | all layers | -0.2 (-0.3) | +0.1 (0.0) | -0.4 (-0.6) |
+
+   The deep-pulse underestimation of the reflectance model almost disappears, because transmitted light crosses every layer; what remains is an overestimate when the pulse involves the superficial dermis (+1.5 to +3.4 at 75%, +1.7 to +3.8 at 70%). At 60-70% Bickler et al. measured +2.35 to +4.30 points on three finger oximeters, the same direction and size. Every finger scenario gives a calibration slope of 23-27, matching the commercial 110 - 25R. Simplifications: no bone, no nail plate, flat geometry.
+
 ## Comparison with published data
 
 | | this model | published |
@@ -92,18 +103,19 @@ Monte Carlo (src/mc.js)                    post-processing (src/oximetry.js)
 
 ## Limitations
 
-- **Reflectance geometry only.** Most hospital oximeters shine light through the finger (transmission); that geometry is not simulated yet. Published transmission studies disagree on whether melanin alone biases them.
+- **Simplified geometries.** The main model is a reflectance sensor; the finger-clip model is a flat 10 mm slab without bone, nail plate or curvature, and only its precomputed results are shown in the app.
 - Flat, homogeneous layers; real vessels are discrete and skin thickness varies. Epidermis thickness is fixed at 60 µm.
 - Literature-average optical properties, not measured people. Scattering is the same in all layers. No patient data were used, so the size of each effect is a model estimate, not a clinical number.
 - Optics only: no motion, low perfusion, ambient light, nail polish, LED wavelength spread or manufacturer firmware.
 - The pigment-index calibration was tested only on simulated subjects. It would need a clinical desaturation study across skin tones before any use.
 
-## Run it yourself (five commands, about ten minutes on 8 CPU threads)
+## Run it yourself (six commands, about twelve minutes on 8 CPU threads)
 
 ```bash
 npm test                                  # 12 physics, math and regression tests (Node 20+)
 node scripts/simulate.mjs 2000000 8       # regenerate photon tables (about 4.5 min, 8 threads)
 node scripts/simulate.mjs 2000000 8 1 data-b   # independent replicate tables (test subjects, repeatability)
+node scripts/finger.mjs 4000000 8         # finger-clip transmission model (+ '8 1' for the replicate)
 node scripts/experiment.mjs               # bias map + bootstrap, paths, calibration lines, experiment, drift sweep -> site/data/results.json
 ./scripts/build.sh                        # site/ + src/ -> dist/
 python3 -m http.server 8000 -d dist       # open http://localhost:8000

@@ -7,7 +7,7 @@ const SAS = []; for (let s = 70; s <= 100; s += 2) SAS.push(s / 100);
 const REPO = 'https://github.com/pineapplesour/skin-deep-oximetry';
 
 const state = { screen: 0, fmel: 0.305, sa: 0.86, ring: 1, depthY: 66, biasSa: 0.75, fixMode: 'superficial' };
-let runs = null, manifest = null, results = null;
+let runs = null, manifest = null, results = null, finger = null;
 
 // ---------- navigation ----------
 const screens = $$('[data-screen]');
@@ -163,13 +163,20 @@ function renderTry() {
 // ---------- screen 3: bias chart ----------
 const DEPTHS = [
   { key: 'shallow', pulse: [0, 1, 0, 0], color: '#f04452' },
-  { key: 'shallow + middle', pulse: [0, 1, 1, 0], color: '#fe9800' },
+  { key: 'whole dermis', pulse: [0, 1, 1, 0], color: '#fe9800' },
   { key: 'all layers', pulse: [0, 1, 1, 1], color: '#8b95a1' },
   { key: 'deep', pulse: [0, 0, 0, 1], color: '#3182f6' },
 ];
 $$('#biasSa button').forEach(b => b.onclick = () => { state.biasSa = +b.dataset.v; $$('#biasSa button').forEach(x => x.classList.toggle('on', x === b)); renderBias(); });
+function renderFinger() {
+  const f = finger.results, e = (p, m) => f.find(x => x.pulse === p && x.melanin === m).err[1];
+  const rng = p => { const v = ['pad, 30.5 %', 'pad, 10 % (palmar)', 'both faces, 30.5 %'].map(m => e(p, m)); return `${sign(Math.min(...v))} to ${sign(Math.max(...v))}`; };
+  $('#fingerKv').innerHTML = [['Pulse shallow', `<b class="up">${rng('superficial')}</b>`], ['Pulse in deep dermis', rng('deep dermis')], ['Pulse in finger pulp', rng('pulp')], ['Calibration slope', `${Math.min(...f.map(x => x.line[1])).toFixed(0)}-${Math.max(...f.map(x => x.line[1])).toFixed(0)} (devices about 25)`]]
+    .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+}
 function renderBias() {
   if (!runs) return;
+  renderFinger();
   const svg = $('#biasChart'), W = 640, H = 400, L = 56, R = 150, T = 24, B = 52;
   const fm = []; for (let f = 0.013; f <= 0.4301; f += 0.0278) fm.push(f);
   const series = DEPTHS.map(d => ({ ...d, pts: fm.map(f => [f, (deviceReading(f, state.biasSa, d.pulse, state.ring).spo2 - state.biasSa) * 100]) }));
@@ -282,6 +289,7 @@ $('#links').innerHTML = [['Source code', REPO], ['README and methods', REPO + '#
   manifest.runs = manifest.runs.filter(r => r.scale === 1 || r.tracks);
   runs = await loadRuns({ runs: manifest.runs.filter(r => r.scale === 1) }, async f => (await fetch('data/' + f)).arrayBuffer());
   results = await (await fetch('data/results.json')).json();
+  finger = await (await fetch('data/finger.json')).json();
   $('#status').textContent = `Loaded ${manifest.runs.length} photon tables (${(manifest.photonsPerRun / 1e6).toFixed(0)} M photons each) in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
   placeArtery();
   const start = { '#photons': 1, '#try': 2, '#depth': 3, '#fix': 4, '#method': 5 }[location.hash] ?? 0;

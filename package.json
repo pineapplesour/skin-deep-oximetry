@@ -5,7 +5,10 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "simulate": "node scripts/simulate.mjs 2000000 8",
+    "replicate": "node scripts/simulate.mjs 2000000 8 1 data-b",
+    "finger": "node scripts/finger.mjs 4000000 8 && node scripts/finger.mjs 4000000 8 1",
     "experiment": "node scripts/experiment.mjs",
+    "e2e": "python e2e/smoke.py http://localhost:8000 shots",
     "build": "sh scripts/build.sh"
   }
 }

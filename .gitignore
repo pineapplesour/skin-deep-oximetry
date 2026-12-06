@@ -2,3 +2,4 @@ node_modules/
 dist/
 .env
 data-b/
+site/data/finger_*_s1.bin

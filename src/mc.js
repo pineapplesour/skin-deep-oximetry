@@ -69,6 +69,16 @@ export function simulate(o) {
   const maxStore = o.maxStore ?? Infinity;
   const stride = 1 + nz; // W, L0..L(nz-1)
   const store = rings.map(() => ({ data: [], seen: 0, sumW: 0 }));
+  const bRings = o.bottomRings ?? []; // detector annuli on the bottom surface (transmission, e.g. finger probe)
+  const bstore = bRings.map(() => ({ data: [], seen: 0, sumW: 0 }));
+  const keep = (st, w) => {
+    st.seen++; st.sumW += w;
+    if (st.data.length / stride < maxStore) { st.data.push(w); for (let j = 0; j < nz; j++) st.data.push(L[j]); }
+    else { // reservoir sampling keeps a uniform subset of all detected photons
+      const j0 = Math.floor(rand() * st.seen);
+      if (j0 < maxStore) { const b = j0 * stride; st.data[b] = w; for (let j = 0; j < nz; j++) st.data[b + 1 + j] = L[j]; }
+    }
+  };
   const rb = o.radialBins;
   const radial = rb ? new Float64Array(rb.n) : null;
   const tracks = [];
@@ -103,17 +113,11 @@ export function simulate(o) {
               Rd += w;
               const rr = Math.sqrt(x * x + y * y);
               if (radial) { const b = Math.floor(rr / rb.dr); if (b < rb.n) radial[b] += w; }
-              for (let k = 0; k < rings.length; k++) {
-                if (rr >= rings[k][0] && rr < rings[k][1]) {
-                  const st = store[k]; st.seen++; st.sumW += w;
-                  if (st.data.length / stride < maxStore) { st.data.push(w); for (let j = 0; j < nz; j++) st.data.push(L[j]); }
-                  else { // reservoir sampling
-                    const j0 = Math.floor(rand() * st.seen);
-                    if (j0 < maxStore) { const b = j0 * stride; st.data[b] = w; for (let j = 0; j < nz; j++) st.data[b + 1 + j] = L[j]; }
-                  }
-                }
-              }
-            } else Tt += w;
+              for (let k = 0; k < rings.length; k++) if (rr >= rings[k][0] && rr < rings[k][1]) keep(store[k], w);
+            } else {
+              Tt += w;
+              if (bRings.length) { const rr = Math.sqrt(x * x + y * y); for (let k = 0; k < bRings.length; k++) if (rr >= bRings[k][0] && rr < bRings[k][1]) keep(bstore[k], w); }
+            }
             alive = false; s = 0;
           }
           if (tr) tr.push(x, z);
@@ -152,6 +156,7 @@ export function simulate(o) {
       r, seen: store[k].seen, sumW: store[k].sumW / N,
       data: Float32Array.from(store[k].data),
     })),
+    bottomRings: bRings.map((r, k) => ({ r, seen: bstore[k].seen, sumW: bstore[k].sumW / N, data: Float32Array.from(bstore[k].data) })),
     radial: radial ? Array.from(radial, (v, i) => v / N / (Math.PI * rb.dr * rb.dr * (2 * i + 1))) : null, // per cm^2
     tracks,
   };

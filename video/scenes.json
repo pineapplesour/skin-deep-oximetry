@@ -25,7 +25,7 @@
  },
  {
   "id": "depth",
-  "say": "This chart shows why. Melanin absorbs red light about three times more than infrared, so it removes the red photons that skim the top of the skin. The red photons that survive spent forty percent less path in the superficial dermis, and more in the deep tissue. If the pulse is shallow, the red pulse looks weaker and the device reads high. If it is deep, it reads low. At normal saturation the effect is smaller, and varying seven tissue parameters never flips the sign. Where the pulse really sits in skin is debated, so depth stays a slider."
+  "say": "This chart shows why. Melanin absorbs red light about three times more than infrared, so it removes the red photons that skim the top of the skin. The red photons that survive spent forty percent less path in the superficial dermis, and more in the deep tissue. If the pulse is shallow, the red pulse looks weaker and the device reads high. If it is deep, it reads low. At normal saturation the effect is smaller, and varying nine tissue parameters one at a time never flips the sign within a depth scenario. In a hospital finger clip, which I also simulated, the deep case almost vanishes and dark skin reads up to three points high: the same direction as the clinical reports."
  },
  {
   "id": "fix",

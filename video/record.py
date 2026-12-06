@@ -186,6 +186,7 @@ with sync_playwright() as p:
         move(pg, "#pathKv div:nth-of-type(2)", tick); wait(3, tick)
         click(pg, "#biasSa button[data-v='0.97']", tick, pause=1.5)
         click(pg, "#biasSa button[data-v='0.75']", tick, pause=0.5)
+        move(pg, "#fingerKv div:nth-of-type(1)", tick); wait(2.5, tick)
     scene(pg, "depth", depth)
 
     def fix(tick):

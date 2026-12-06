@@ -32,7 +32,7 @@
         <b>11.7%</b> of readings from Black patients and <b>3.6%</b> from White patients (Sjoding et al., NEJM 2020, University of Michigan cohort).</p>
       <div class="facts">
         <div class="fact"><span>Question</span><b>How much of that can the optics of melanin cause?</b></div>
-        <div class="fact"><span>Method</span><b>Monte Carlo photon transport in 4-layer skin, 36 million photons</b></div>
+        <div class="fact"><span>Method</span><b>Monte Carlo photon transport in 4-layer skin, 52 million photons</b></div>
         <div class="fact"><span>Runs</span><b>In your browser, no install, every number reproducible</b></div>
       </div>
       <button class="cta" data-next>Follow a photon</button>
@@ -106,7 +106,10 @@
           <b id="pathShift">less</b> time near the surface. If the pulsating blood is shallow, the red pulse looks weaker and the device reads too high. If it is deep, the opposite.</p>
         <div class="kv" id="pathKv"></div>
         <p class="note" id="pathNote"></p>
-        <p>The single-layer lines are extremes. With the pulse spread over the dermis or all layers, the error is under one point at 75%. Deep-only pulsation also gives a calibration slope (43) far from real devices (about 25-30), so it is the least realistic case.</p>
+        <h3>And in a finger clip?</h3>
+        <div class="kv" id="fingerKv"></div>
+        <p class="note">Hospital probe: LED on the nail, detector under the finger pad, 10 mm of tissue, 8 million photons. Error at SaO2 75%, dark vs light skin.</p>
+        <p>The single-layer lines are extremes. With the pulse spread over the whole dermis or all layers, the error is about one point or less at 75%. Deep-only pulsation also gives a calibration slope (43) far from real devices (about 25-30), so it is the least realistic case.</p>
         <p class="note" id="biasCi"></p>
         <div class="ctl">True saturation
           <div class="seg" id="biasSa"><button data-v="0.75" class="on">75%</button><button data-v="0.88">88%</button><button data-v="0.97">97%</button></div>
@@ -151,7 +154,7 @@
       <div class="kv" id="compare"></div>
       <h3>What this model cannot tell you</h3>
       <ul class="limits">
-        <li>It is a reflectance sensor (watch, forehead, ring). Most hospital probes shine through the finger; that geometry is not simulated yet.</li>
+        <li>The main model is a reflectance sensor (watch, forehead, ring). The finger-clip model is a flat 10 mm slab: no bone, no nail plate, no curvature.</li>
         <li>Skin layers are flat and blood is spread evenly inside each layer. Real vessels are discrete.</li>
         <li>Melanin, blood and scattering values are literature averages (Prahl, Jacques 1998), not measured people. No patient data were used; the published numbers above are only for comparison.</li>
         <li>Where the pulsatile signal comes from in skin is debated: classically arterial volume in deeper arterioles, but Kamshilin et al. (2015) showed the capillary bed of the dermis is modulated too. That is why depth is a slider, not a fixed value.</li>
