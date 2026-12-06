@@ -278,7 +278,8 @@ function renderCompare() {
     ['Light-skin calibration line, this model (4 mm)', L.filter(l => l.sds === 4).map(l => `${{ superficial: 'shallow', dermal: 'dermis', all: 'all layers', deep: 'deep only' }[l.depth]} ${l.a.toFixed(1)} - ${l.b.toFixed(1)}R`).join(' · ')],
     ['Published calibration lines', 'commercial approx. 110 - 25R; reflectance MC, Al-Halawani 2025: 110.8 - 30.0R'],
     ['Dark minus light skin, measured', `+${b.devices.Nonin} to +${b.devices.Nellcor} points, 3 finger (transmission) oximeters, SaO2 60-70% (Bickler 2005)`],
-    ['Dark minus light skin, this model', `SaO2 70%: shallow pulse ${sign(at('superficial', 0))} to ${sign(at('superficial', 1))}, deep pulse ${sign(at('deep', 0))} to ${sign(at('deep', 1))} (2-4 mm)`],
+    ...(finger ? [['Dark minus light skin, finger-clip model (same geometry)', (() => { const fr = p => finger.results.filter(x => x.pulse === p).map(x => x.err[0]); const rg = v => `${sign(Math.min(...v))} to ${sign(Math.max(...v))}`; return `SaO2 70%: ${rg(fr('superficial'))} if the pulse is confined to the superficial dermis; ${rg(fr('all layers'))} if all layers pulse`; })()]] : []),
+    ['Reflectance model (different geometry, not directly comparable)', `SaO2 70%: shallow pulse ${sign(at('superficial', 0))} to ${sign(at('superficial', 1))}, deep pulse ${sign(at('deep', 0))} to ${sign(at('deep', 1))} (2-4 mm)`],
   ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
 }
 $('#links').innerHTML = [['Source code', REPO], ['README and methods', REPO + '#readme'], ['Sjoding et al. 2020', 'https://doi.org/10.1056/NEJMc2029240'], ['FDA draft guidance 2025', 'https://www.fda.gov/media/184896/download'], ['Jacques 1998 skin optics', 'https://omlc.org/news/jan98/skinoptics.html'], ['Prahl hemoglobin data', 'https://omlc.org/spectra/hemoglobin/summary.html']].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('');
