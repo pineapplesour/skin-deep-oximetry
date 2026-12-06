@@ -5,7 +5,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { simulate } from '../src/mc.js';
 import { muspDermis, muaSkinBaseline } from '../src/optics.js';
 import { ZONES } from '../src/oximetry.js';
@@ -20,7 +20,7 @@ const Z_CUT = 3;                      // cm, photons deeper than this never retu
 if (isMainThread) {
   const total = Number(process.argv[2] ?? 2e6), threads = Number(process.argv[3] ?? 8), seedOff = Number(process.argv[4] ?? 0);
   const here = dirname(fileURLToPath(import.meta.url));
-  const out = process.argv[5] ? join(process.cwd(), process.argv[5]) : join(here, '..', 'site', 'data'); mkdirSync(out, { recursive: true });
+  const out = process.argv[5] ? resolve(process.cwd(), process.argv[5]) : join(here, '..', 'site', 'data'); mkdirSync(out, { recursive: true });
   const manifest = { generated: new Date().toISOString(), g: G, nTissue: N_TISSUE, zones: ZONES, rings: RINGS, photonsPerRun: total, seedOffset: seedOff, zCut: Z_CUT, runs: [] };
   const t0 = Date.now();
   for (const nm of WAVELENGTHS) for (const sc of SCALES) {

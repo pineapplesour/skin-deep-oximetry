@@ -151,7 +151,7 @@ function renderTry() {
   el.className = 'err ' + (e > 0.25 ? 'up' : e < -0.25 ? 'down' : '');
   $('#tryTitle').textContent = state.fmel < 0.07 ? 'Light skin: the device was calibrated on this.' : e > 0.25 ? 'Darker skin, same blood, higher reading.' : e < -0.25 ? 'Darker skin, same blood, lower reading.' : 'Darker skin, almost the same reading.';
   const occult = state.sa < 0.88 && d.spo2 >= 0.92;
-  const depthName = pulse[1] > 0.6 ? 'shallow' : pulse[3] > 0.6 ? 'deep' : 'middle';
+  const depthName = pulse[1] > 0.99 ? 'superficial dermis only (extreme)' : pulse[3] > 0.99 ? 'subcutis only (extreme)' : pulse[1] > 0.6 ? 'mostly shallow' : pulse[3] > 0.6 ? 'mostly deep' : 'spread through the dermis';
   $('#tryKv').innerHTML = [
     ['Pulsating blood', depthName + ' (' + pulse.slice(1).map(v => Math.round(v * 100)).join(' / ') + ' %)'],
     ['Ratio R (red / infrared)', d.R.toFixed(3) + ' vs ' + light.R.toFixed(3) + ' light skin'],
@@ -171,7 +171,7 @@ $$('#biasSa button').forEach(b => b.onclick = () => { state.biasSa = +b.dataset.
 function renderFinger() {
   const f = finger.results, e = (p, m) => f.find(x => x.pulse === p && x.melanin === m).err[1];
   const rng = p => { const v = ['pad, 30.5 %', 'pad, 10 % (palmar)', 'both faces, 30.5 %'].map(m => e(p, m)); return `${sign(Math.min(...v))} to ${sign(Math.max(...v))}`; };
-  $('#fingerKv').innerHTML = [['Pulse shallow', `<b class="up">${rng('superficial')}</b>`], ['Pulse in deep dermis', rng('deep dermis')], ['Pulse in finger pulp', rng('pulp')], ['Calibration slope', `${Math.min(...f.map(x => x.line[1])).toFixed(0)}-${Math.max(...f.map(x => x.line[1])).toFixed(0)} (devices about 25)`]]
+  $('#fingerKv').innerHTML = [['Pulse only in superficial dermis', `<b class="up">${rng('superficial')}</b>`], ['Pulse in all layers', rng('all layers')], ['Pulse in deep dermis', rng('deep dermis')], ['Pulse in finger pulp', rng('pulp')], ['Calibration slope', `${Math.min(...f.map(x => x.line[1])).toFixed(0)}-${Math.max(...f.map(x => x.line[1])).toFixed(0)} (devices about 25)`]]
     .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
 }
 function renderBias() {

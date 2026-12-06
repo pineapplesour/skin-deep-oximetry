@@ -56,7 +56,7 @@ Reflectance sensor (LED and detector side by side, as in watches, rings and fore
    | pulp | -0.2 (-0.3) | -0.1 (-0.1) | -0.5 (-0.7) |
    | all layers | -0.2 (-0.3) | +0.1 (0.0) | -0.4 (-0.6) |
 
-   The deep-pulse underestimation of the reflectance model almost disappears, because transmitted light crosses every layer; what remains is an overestimate when the pulse involves the superficial dermis (+1.5 to +3.4 at 75%, +1.7 to +3.8 at 70%). At 60-70% Bickler et al. measured +2.35 to +4.30 points on three finger oximeters, the same direction and size. Every finger scenario gives a calibration slope of 23-27, matching the commercial 110 - 25R. Simplifications: no bone, no nail plate, flat geometry.
+   The deep-pulse underestimation of the reflectance model almost disappears, because transmitted light crosses every layer; what remains is an overestimate only when the pulse is confined to the superficial dermis (+1.5 to +3.4 at 75%, +1.7 to +3.8 at 70%); if deeper layers pulse too, the error is -0.2 to -0.6. At 60-70% Bickler et al. measured dark-minus-light differences of +2.35 to +4.30 points on three finger oximeters, the same direction and size as that extreme. Every finger scenario gives a calibration slope of 23-27, matching the commercial 110 - 25R. Simplifications: no bone, no nail plate, flat geometry.
 
 ## Comparison with published data
 
@@ -109,7 +109,7 @@ Monte Carlo (src/mc.js)                    post-processing (src/oximetry.js)
 - Optics only: no motion, low perfusion, ambient light, nail polish, LED wavelength spread or manufacturer firmware.
 - The pigment-index calibration was tested only on simulated subjects. It would need a clinical desaturation study across skin tones before any use.
 
-## Run it yourself (six commands, about twelve minutes on 8 CPU threads)
+## Run it yourself (eight commands, about twelve minutes on 8 CPU threads)
 
 ```bash
 npm test                                  # 12 physics, math and regression tests (Node 20+)

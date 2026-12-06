@@ -15,7 +15,7 @@ button { font: inherit; cursor: pointer; border: 0; }
 .steps button { background: none; color: var(--g500); padding: 8px 12px; border-radius: 10px; font-size: 15px; font-weight: 600; white-space: nowrap; }
 .steps button.on { color: var(--g900); background: var(--g100); }
 
-main { max-width: 1200px; margin: 0 auto; padding: 24px 32px 120px; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px 32px 150px; }
 .screen { min-height: calc(100vh - 200px); }
 .hl { color: var(--blue); }
 
@@ -93,7 +93,7 @@ input[type=range] { width: 100%; margin: 12px 0 4px; accent-color: var(--blue); 
 @media (max-width: 860px) {
   .top { padding: 0 16px; gap: 16px; }
   .steps { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; }
-  main { padding: 12px 16px 110px; }
+  main { padding: 12px 16px 140px; }
   .split { grid-template-columns: 1fr; gap: 24px; }
   .visual { padding: 12px; }
   .cards { grid-template-columns: 1fr; }

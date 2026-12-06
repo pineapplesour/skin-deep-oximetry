@@ -17,15 +17,15 @@
  },
  {
   "id": "try",
-  "say": "Here is a reflectance sensor, like a watch or a ring, calibrated on light skin. The true saturation is eighty-six percent and light skin reads it correctly. Now I darken the epidermis to a typical dark-skin melanin level. Same blood, but the reading climbs to about eighty-nine and a half: three and a half points too high."
+  "say": "Here is a reflectance sensor, like a watch or a ring, calibrated on light skin. The true saturation is eighty-six percent and light skin reads it correctly. Now I darken the epidermis to a typical dark-skin melanin level. Same blood, but the reading climbs to about eighty-nine and a half: three and a half points too high. This first case is an extreme: the pulse sits only at the top of the dermis."
  },
  {
   "id": "drag",
-  "say": "The red band is where the arteries pulse. Watch what happens when I drag it deeper. The error shrinks, and then flips sign: the same dark skin now reads three points too low. Melanin's error depends on where the pulse sits, and when the pulse is spread through the dermis it shrinks to about one point."
+  "say": "The red band is where the arteries pulse. Watch what happens when I drag it deeper. The error shrinks, and then flips sign: the same dark skin now reads three points too low. Melanin's error depends on where the pulse sits, and when the pulse is spread through the dermis it shrinks to about one point. With a realistic mix of pulse depths across people, the average error is close to zero: optics explains part of the clinical gap, not most of it."
  },
  {
   "id": "depth",
-  "say": "This chart shows why. Melanin absorbs red light about three times more than infrared, so it removes the red photons that skim the top of the skin. The red photons that survive spent forty percent less path in the superficial dermis, and more in the deep tissue. If the pulse is shallow, the red pulse looks weaker and the device reads high. If it is deep, it reads low. At normal saturation the effect is smaller, and varying nine tissue parameters one at a time never flips the sign within a depth scenario. In a hospital finger clip, which I also simulated, the deep case almost vanishes and dark skin reads up to three points high: the same direction as the clinical reports."
+  "say": "This chart shows why. Melanin absorbs red light about three times more than infrared, so it removes the red photons that skim the top of the skin. The red photons that survive spent forty percent less path in the superficial dermis, and more in the deep tissue. If the pulse is shallow, the red pulse looks weaker and the device reads high. If it is deep, it reads low. At normal saturation the effect is smaller, and varying nine tissue parameters one at a time never flips the sign within a depth scenario. In a hospital finger clip, which I also simulated, the deep case almost vanishes and dark skin reads up to three points high, the same direction as the clinical reports, but only if the pulse is confined to the top of the dermis."
  },
  {
   "id": "fix",
@@ -41,6 +41,6 @@
  },
  {
   "id": "close",
-  "say": "Everything is open source, and five commands regenerate every number. Skin Deep: melanin can push a reading up or down, and where the pulse sits decides which."
+  "say": "Everything is open source, and eight commands regenerate every number. Skin Deep: melanin can push a reading up or down, and where the pulse sits decides which."
  }
 ]
