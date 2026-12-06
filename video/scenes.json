@@ -37,7 +37,7 @@
  },
  {
   "id": "method",
-  "say": "The simulator passes twelve automated tests, from the van de Hulst benchmark to a direct layered simulation, and every key number has a bootstrap interval and an independent re-run. Without any fitting, the light-skin calibration slope lands next to real devices whenever the pulse includes the dermis, but not for the deep-only extreme, which is a clue about where real pulses sit. The limits are listed too: reflectance only, literature-average tissue, no patient data."
+  "say": "The simulator passes twelve automated tests, from the van de Hulst benchmark to a direct layered simulation, and every key number has a bootstrap interval and an independent re-run. Without any fitting, the light-skin calibration slope lands next to real devices whenever the pulse includes the dermis, but not for the deep-only extreme, which is a clue about where real pulses sit. The limits are listed too: flat uniform layers, literature-average tissue, no patient data."
  },
  {
   "id": "close",
