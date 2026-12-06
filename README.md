@@ -14,7 +14,7 @@ It answers with a Monte Carlo simulation of light in four-layer skin, written fr
 
 ## Findings (all reproducible with the commands below)
 
-Reflectance sensor (LED and detector side by side, as in watches, rings and forehead probes), 660 nm / 940 nm, 4 mm source-detector distance unless stated. "Error" = device reading minus true arterial saturation, in percentage points, for a device whose curve was fitted on light skin (2% melanosome fraction). Brackets are 95% bootstrap intervals (100 resamples of the stored photons); "rep." is an independent simulation with new random seeds.
+Reflectance sensor (LED and detector side by side, as in watches, rings and forehead probes), 660 nm / 940 nm, 4 mm source-detector distance unless stated. "Error" = device reading minus true arterial saturation, in percentage points, for a device whose curve was fitted on light skin (2% melanosome fraction). Brackets are 95% bootstrap intervals (100 resamples of the stored photons): they measure Monte Carlo noise only. "rep." is an independent simulation with new random seeds. Tissue-parameter uncertainty is larger and is reported separately (finding 3).
 
 1. **Melanin can shift the reading by about 5 points at 75% saturation, and the sign depends on where the pulsating blood is.** Dark skin (30.5% melanosomes), true SaO2 75%:
 
@@ -29,17 +29,21 @@ Reflectance sensor (LED and detector side by side, as in watches, rings and fore
 
 2. **Why.** Melanin absorbs about 3.3x more at 660 nm than at 940 nm (Jacques: µa ∝ λ^-3.33). It preferentially removes red photons that travel along the top of the skin. At 4 mm and SaO2 75%, the red photons that still reach the detector spend 40% less path in the superficial dermis (2.17 → 1.30 mm) and 18% more in the subcutis (3.60 → 4.24 mm). If the pulse is superficial, the red pulse looks weaker, the ratio R falls and the device reads high; if the pulse is deep, the opposite. This is a hypothesis for why published Monte Carlo studies report different sizes and signs of the effect (they place the pulsating blood differently); I have not re-run their models.
 
-3. **A pigment-aware calibration removes most of the melanin part, when anatomy is consistent.** 300 virtual subjects (100 per skin group, melanin drawn from Jacques' ranges, ±35% blood, three scattering levels, LED/contact drift 5%, 1% noise on R). Calibration curves are fitted on 150 subjects using one set of photon tables and tested on the other 150 using the independent replicate tables. Mean error of dark-skinned test subjects at SaO2 70-87%:
+3. **The sign survives the tissue uncertainty.** Varying one parameter at a time (blood volume ×0.5/×2, venous share 0.5/0.9, SaO2-SvO2 15/35 points, scattering ×0.8/×1.2, epidermal melanin dose ×0.67/×1.67 as a stand-in for a thinner or thicker epidermis, light-skin reference 1.3%/6.3%) moves the 4 mm, 75% error to **+2.3 to +5.5 (shallow pulse)** and **-2.9 to -6.1 (deep pulse)**. The light-skin reference and scattering matter most; blood and venous parameters barely matter. This range, not the bootstrap interval, is the honest uncertainty of the size.
+
+4. **Where does the pulse actually sit?** It is debated. The classical view is that arterial blood-volume pulsation in deeper arterioles modulates the light; Kamshilin et al. (Sci Rep 2015) showed that the capillary bed of the dermis is modulated too, compressed by the pulsing arteries. The superficial-only case is therefore an upper bound on overestimation, not the typical case, which is why the app makes depth a slider and the experiments below report three depth scenarios.
+
+5. **A pigment-aware calibration removes most of the melanin part, when anatomy is consistent.** 300 virtual subjects (100 per skin group, melanin drawn from Jacques' ranges, ±35% blood, three scattering levels, LED/contact drift 5%, 1% noise on R). Calibration curves are fitted on 150 subjects using one set of photon tables and tested on the other 150 using the independent replicate tables. Mean error of dark-skinned test subjects at SaO2 70-87% (grid 70, 75, 80, 84, 86, 87), with 95% subject-bootstrap intervals:
 
    | calibration | pulse shallow | pulse deep | depth varies per person |
    |---|---|---|---|
-   | light-skin subjects only, R | +3.7 [3.6, 3.8] | -2.8 [-3.4, -2.3] | +0.5 [-0.3, 1.2] |
-   | all subjects, R only ("diverse panel") | +1.7 [1.6, 1.8] | -0.8 [-1.3, -0.3] | +0.9 [0.1, 1.7] |
-   | all subjects, R + pigment index ln(DC940/DC660) | **+0.3 [0.0, 0.6]** | **+0.4 [-0.1, 0.8]** | +1.5 [0.8, 2.3] |
+   | light-skin subjects only, R | +3.4 [3.2, 3.5] | -2.6 [-3.1, -2.2] | +0.2 [-0.6, 0.9] |
+   | all subjects, R only ("diverse panel") | +1.5 [1.3, 1.6] | -0.8 [-1.3, -0.4] | +0.7 [-0.1, 1.4] |
+   | all subjects, R + pigment index ln(DC940/DC660) | **+0.3 [0.0, 0.6]** | **+0.3 [-0.1, 0.6]** | +1.2 [0.6, 1.9] |
 
-   The pigment index is a number the device already measures (how much brighter the infrared light comes back than the red). RMS error for dark skin falls from 2.73 to 0.88 points (shallow) and 2.52 to 1.15 (deep). With 15% and 30% LED/contact drift the pigment-index bias stays at +0.5 / +0.8 (shallow) and +0.2 / -0.1 (deep). Adding a 530 nm LED gave no further gain.
+   The pigment index is a number the device already measures (how much brighter the infrared light comes back than the red). RMS error for dark skin falls from 2.73 to 0.88 points (shallow) and 2.52 to 1.15 (deep). With 15% and 30% LED/contact drift the pigment-index bias stays at +0.4 / +0.7 (shallow) and +0.1 / -0.2 (deep). Adding a 530 nm LED gave no further gain. Costs: in the deep scenario light skin moves from +0.5 to +0.7, and single readings can still be 5-6 points off. Important caveat: training and test subjects come from the same forward model (same layers and optical constants, only new random seeds), so this shows the correction is self-consistent and robust to noise and drift, not that it would work on real devices.
 
-4. **Limits of the fix.** When the depth of the pulsating blood varies from person to person, that variation dominates (RMS about 2 points in every skin group) and the pigment index makes dark skin slightly worse, because depth also changes the brightness ratio. No held-out reading met the Sjoding occult-hypoxemia rule (true below 88%, shown 92% or more; 300 such dark-skin readings per scenario, including true 86% and 87%): at 86-87% the melanin bias was about 3-4 points, short of the 5-6 needed. In this model optics explains part of the bias, and the rest must come from elsewhere (calibration populations, perfusion, probe site, firmware). That is consistent with, not the reason for, the FDA's 2025 draft guidance asking for 150+ diverse subjects.
+6. **Limits.** When the depth of the pulsating blood varies from person to person, that variation dominates (RMS about 2 points in every skin group) and the pigment index makes dark skin slightly worse, because depth also changes the brightness ratio. No held-out reading met the Sjoding occult-hypoxemia rule (true below 88%, shown 92% or more; 300 such dark-skin readings per scenario, including true 86% and 87%): at 86-87% the melanin bias was about 3-4 points, short of the 5-6 needed. In this model optics explains part of the bias, and the rest must come from elsewhere (calibration populations, perfusion, probe site, firmware). That is consistent with, not the reason for, the FDA's 2025 draft guidance asking for 150+ diverse subjects.
 
 ## Comparison with published data
 
@@ -75,9 +79,10 @@ Monte Carlo (src/mc.js)                    post-processing (src/oximetry.js)
 | Beer-Lambert (no scattering) | transmission = e^-1 within 0.006 |
 | Energy conservation | specular + reflected + transmitted + absorbed + dropped = 1 within 1% |
 | Spatially resolved reflectance, 3-11 mm | within 25% of Farrell 1992 and Kienle & Patterson 1997 diffusion theory (diffusion theory is itself approximate) |
-| Perturbation vs direct layered run | per-layer absorption added after the run matches an independent MCML-style layered simulation (each layer its own absorption, new seed) within 1.3% for three absorption sets; uniform absorption within 5% |
+| Perturbation vs direct layered run | per-layer absorption added after the run matches an independent MCML-style layered simulation (each layer its own absorption, new seed) within 2.2% for three absorption sets at 80,000 photons (test limit 4%; 1.3% at 150,000); uniform absorption within 5% |
 | Fresnel, Henyey-Greenstein sampling, optical constants, regression | exact values from the sources |
 | Monte Carlo noise | 95% bootstrap intervals over the stored photons; an independent replicate run (new seeds) lands inside them |
+| Tissue-parameter sensitivity | one-at-a-time variation of 7 parameters (finding 3); the sign of the error never changes |
 
 `e2e/smoke.py` drives the real site at 1440 px and 390 px, fails on console errors or horizontal overflow, and checks that dragging the pulsating band from shallow to deep flips the error from "too high" to "too low".
 
@@ -89,7 +94,7 @@ Monte Carlo (src/mc.js)                    post-processing (src/oximetry.js)
 - Optics only: no motion, low perfusion, ambient light, nail polish, LED wavelength spread or manufacturer firmware.
 - The pigment-index calibration was tested only on simulated subjects. It would need a clinical desaturation study across skin tones before any use.
 
-## Run it yourself
+## Run it yourself (five commands, about ten minutes on 8 CPU threads)
 
 ```bash
 npm test                                  # 10 physics and math tests (Node 20+)
@@ -113,6 +118,6 @@ No dependencies besides Node (tests, simulation) and Playwright (end-to-end test
 - Built by Hyeongbin Park, biomedical engineering student at Yonsei University, during STEM For Tomorrow 2026 (all code written for this event, December 2026).
 - AI assistance: most code and text (including the video narration) were drafted with Claude Code (Anthropic) under my direction; I chose the problem and model, set the parameters from the cited sources, and checked every result against the tests and sources above. The demo-video recorder in `video/` is adapted from a recorder I wrote for an earlier hackathon project.
 - Data: Scott Prahl, hemoglobin absorption (OMLC); Steven L. Jacques, "Skin Optics", OMLC News 1998. Narration voice: Microsoft Edge text-to-speech. Font: Pretendard (SIL OFL).
-- References: Sjoding MW et al., NEJM 2020;383:2477; U.S. FDA draft guidance "Pulse Oximeters for Medical Purposes" (Jan 2025); Wang L, Jacques SL, Zheng L, Comput Methods Programs Biomed 1995;47:131; Farrell TJ, Patterson MS, Wilson B, Med Phys 1992;19:879; Kienle A, Patterson MS, JOSA A 1997;14:246; Al-Halawani R, Qassem M, Kyriacou PA, Sensors 2025;25:559; Bickler PE, Feiner JR, Severinghaus JW, Anesthesiology 2005;102:715.
+- References: Sjoding MW et al., NEJM 2020;383:2477; U.S. FDA draft guidance "Pulse Oximeters for Medical Purposes" (Jan 2025); Wang L, Jacques SL, Zheng L, Comput Methods Programs Biomed 1995;47:131; Farrell TJ, Patterson MS, Wilson B, Med Phys 1992;19:879; Kienle A, Patterson MS, JOSA A 1997;14:246; Al-Halawani R, Qassem M, Kyriacou PA, Sensors 2025;25:559; Kamshilin AA et al., Sci Rep 2015;5:10494; Bickler PE, Feiner JR, Severinghaus JW, Anesthesiology 2005;102:715.
 
 MIT License.

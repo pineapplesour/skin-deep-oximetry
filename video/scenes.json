@@ -25,11 +25,11 @@
  },
  {
   "id": "depth",
-  "say": "This chart shows why. Melanin absorbs red light about three times more than infrared, so it removes the red photons that skim the top of the skin. The red photons that survive spent forty percent less path in the superficial dermis, and more in the deep tissue. If the pulse is shallow, the red pulse looks weaker and the device reads high. If it is deep, it reads low. At normal saturation the effect is smaller, but the pattern holds. This may also explain why published simulation studies disagree."
+  "say": "This chart shows why. Melanin absorbs red light about three times more than infrared, so it removes the red photons that skim the top of the skin. The red photons that survive spent forty percent less path in the superficial dermis, and more in the deep tissue. If the pulse is shallow, the red pulse looks weaker and the device reads high. If it is deep, it reads low. At normal saturation the effect is smaller, and varying seven tissue parameters never flips the sign. Where the pulse really sits in skin is debated, so depth stays a slider."
  },
  {
   "id": "fix",
-  "say": "Can a device correct for it? I built three hundred virtual subjects with different melanin, blood and scattering. I fitted calibration curves on half, and tested the other half on an independent simulation run. A curve built on light skin reads dark skin three point seven points high at low saturation. Adding one number the device already measures, how much brighter infrared comes back than red, brings it to plus zero point three, and it survives thirty percent LED drift. With deep pulsation it works in the other direction too."
+  "say": "Can a device correct for it? I built three hundred virtual subjects with different melanin, blood and scattering. I fitted calibration curves on half, and tested the other half on an independent simulation run. A curve built on light skin reads dark skin three point four points high at low saturation. Adding one number the device already measures, how much brighter infrared comes back than red, brings it to plus zero point three, and it survives thirty percent LED drift. With deep pulsation it works in the other direction too."
  },
  {
   "id": "mixed",
@@ -41,6 +41,6 @@
  },
  {
   "id": "close",
-  "say": "Everything is open source and reproducible with three commands. Skin Deep: melanin can push a reading up or down, and where the pulse sits decides which."
+  "say": "Everything is open source, and five commands regenerate every number. Skin Deep: melanin can push a reading up or down, and where the pulse sits decides which."
  }
 ]

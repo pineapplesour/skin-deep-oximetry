@@ -87,7 +87,7 @@ export function experiment(runs, { ring = 1, n = 300, seed = 7, pulseMode = 'mix
       // occult hypoxemia: true SaO2 < 88 % while the device shows >= 92 % (Sjoding et al. 2020 definition)
       const low = ts.filter(x => x.sa < 0.88);
       const occult = low.filter(x => pred(x) >= 0.92).length;
-      const lowSat = ts.map((x, i) => [x, err[i]]).filter(([x]) => x.sa <= 0.85);
+      const lowSat = ts.map((x, i) => [x, err[i]]).filter(([x]) => x.sa < 0.88); // SaO2 70-87 %
       // 95 % bootstrap interval of the low-saturation mean error, resampling test subjects
       const per = new Map(); lowSat.forEach(([x, e]) => { const v = per.get(x.sid) ?? []; v.push(e); per.set(x.sid, v); });
       const subjMeans = [...per.values()].map(v => v.reduce((a, b) => a + b, 0) / v.length);

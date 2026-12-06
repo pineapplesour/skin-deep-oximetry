@@ -9,6 +9,13 @@ from playwright.sync_api import sync_playwright
 BASE, OUT = sys.argv[1].rstrip("/") + "/", sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 errors, checks = [], []
+
+
+def shot(pg, path, full):
+    """full-page captures stitch fixed elements at the first viewport; hide the bottom bar for those (it is visible while scrolling)"""
+    if full: pg.evaluate("document.querySelector('.bar').style.visibility='hidden'")
+    pg.screenshot(path=path, full_page=full)
+    if full: pg.evaluate("document.querySelector('.bar').style.visibility=''")
 with sync_playwright() as p:
     exe = os.path.expanduser("~/.cache/ms-playwright/chromium-1200/chrome-linux64/chrome")
     b = p.chromium.launch(executable_path=exe if os.path.exists(exe) else None)
@@ -20,10 +27,10 @@ with sync_playwright() as p:
         pg.screenshot(path=f"{OUT}/{name}-0-problem.png")
         pg.click("#next"); pg.wait_for_timeout(300)
         pg.click("#fire"); pg.wait_for_function("document.getElementById('status').textContent.startsWith('Ran 300')", timeout=60000)
-        pg.screenshot(path=f"{OUT}/{name}-1-photons.png", full_page=mobile)
+        shot(pg, f"{OUT}/{name}-1-photons.png", mobile)
         pg.click("#next"); pg.wait_for_timeout(300)
         err_shallow = pg.text_content("#err")
-        pg.screenshot(path=f"{OUT}/{name}-2-try.png", full_page=mobile)
+        shot(pg, f"{OUT}/{name}-2-try.png", mobile)
         # drag the pulsating band to the bottom
         box = pg.locator("#artery").bounding_box(); tb = pg.locator("#tissue").bounding_box()
         pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2); pg.mouse.down()
@@ -31,15 +38,15 @@ with sync_playwright() as p:
         err_deep = pg.text_content("#err")
         checks.append((name, err_shallow, err_deep))
         if not ("high" in err_shallow and "low" in err_deep): errors.append(f"{name}: drag did not flip the sign: {err_shallow} -> {err_deep}")
-        pg.screenshot(path=f"{OUT}/{name}-2b-try-deep.png", full_page=mobile)
+        shot(pg, f"{OUT}/{name}-2b-try-deep.png", mobile)
         pg.click("#next"); pg.wait_for_timeout(500)
-        pg.screenshot(path=f"{OUT}/{name}-3-depth.png", full_page=mobile)
+        shot(pg, f"{OUT}/{name}-3-depth.png", mobile)
         pg.click("#next"); pg.wait_for_timeout(300)
-        pg.screenshot(path=f"{OUT}/{name}-4-fix.png", full_page=mobile)
+        shot(pg, f"{OUT}/{name}-4-fix.png", mobile)
         pg.click("#fixMode button[data-v=mixed]"); pg.wait_for_timeout(200)
-        pg.screenshot(path=f"{OUT}/{name}-4b-fix-mixed.png", full_page=mobile)
+        shot(pg, f"{OUT}/{name}-4b-fix-mixed.png", mobile)
         pg.click("#next"); pg.wait_for_timeout(300)
-        pg.screenshot(path=f"{OUT}/{name}-5-method.png", full_page=True)
+        shot(pg, f"{OUT}/{name}-5-method.png", True)
         sw = pg.evaluate("document.documentElement.scrollWidth"); 
         if sw > vp["width"] + 1: errors.append(f"{name}: horizontal overflow {sw}px")
         pg.close()

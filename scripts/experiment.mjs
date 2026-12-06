@@ -88,10 +88,38 @@ for (const ledSd of [0.05, 0.15, 0.30]) for (const mode of ['superficial', 'deep
 }
 console.table(drift);
 
-// 6) comparison with measured data: dark minus light skin bias, finger probes, SaO2 60-70 % (Bickler et al. 2005)
+// 6) sensitivity: one tissue parameter at a time, dark (30.5 %) vs a light-skin (2 %) calibration, 4 mm, SaO2 75 / 88 %
+const sens = [];
+{
+  const ring = 1, base = { ...DEFAULT_TISSUE };
+  const variants = [
+    ['baseline', {}, '1.0', 1, 0.02],
+    ['blood volume x0.5', { blood: base.blood.map(b => b * 0.5) }, '1.0', 1, 0.02],
+    ['blood volume x2', { blood: base.blood.map(b => b * 2) }, '1.0', 1, 0.02],
+    ['venous share 0.5', { venousShare: 0.5 }, '1.0', 1, 0.02],
+    ['venous share 0.9', { venousShare: 0.9 }, '1.0', 1, 0.02],
+    ['SaO2 - SvO2 = 15', { avDiff: 0.15 }, '1.0', 1, 0.02],
+    ['SaO2 - SvO2 = 35', { avDiff: 0.35 }, '1.0', 1, 0.02],
+    ['scattering x0.8', {}, '0.8', 1, 0.02],
+    ['scattering x1.2', {}, '1.2', 1, 0.02],
+    ['melanin dose x0.67 (thinner epidermis)', {}, '1.0', 0.67, 0.02],
+    ['melanin dose x1.67 (thicker epidermis)', {}, '1.0', 1.67, 0.02],
+    ['light reference 1.3 %', {}, '1.0', 1, 0.013],
+    ['light reference 6.3 %', {}, '1.0', 1, 0.063],
+  ];
+  for (const [depth, pulse] of [['superficial', PULSE.superficial], ['deep', PULSE.deep]]) for (const [name, over, sc, dose, ref] of variants) {
+    const T = f => ({ ...base, ...over, fmel: f, pulse });
+    const set = A.runs[sc];
+    const c = polyfit(SAS.map(s => ratioR(set, ring, T(ref), s).R), SAS, 2);
+    sens.push({ depth, name, err: [0.75, 0.88].map(s => r2((polyval(c, ratioR(set, ring, T(Math.min(0.6, 0.305 * dose)), s).R) - s) * 100)) });
+  }
+  for (const d of ['superficial', 'deep']) { const v = sens.filter(x => x.depth === d); console.log(d, 'range at 75%:', Math.min(...v.map(x => x.err[0])), Math.max(...v.map(x => x.err[0]))); }
+}
+
+// 7) comparison with measured data: dark minus light skin bias, finger probes, SaO2 60-70 % (Bickler et al. 2005)
 const bickler = { source: 'Bickler, Feiner & Severinghaus, Anesthesiology 2005;102:715', sao2: '60-70%', devices: { Nonin: 2.35, Novametrix: 3.38, Nellcor: 4.30 } };
 
-writeFileSync(join(ROOT, 'site', 'data', 'results.json'), JSON.stringify({ generated: new Date().toISOString(), photonsPerRun: A.manifest.photonsPerRun, bootstrapReps: NB, biasMap, paths, lines, experiment: exp, drift, bickler }, null, 1));
+writeFileSync(join(ROOT, 'site', 'data', 'results.json'), JSON.stringify({ generated: new Date().toISOString(), photonsPerRun: A.manifest.photonsPerRun, bootstrapReps: NB, biasMap, paths, lines, experiment: exp, drift, sens, bickler }, null, 1));
 for (const b of biasMap.filter(b => b.fmel === 0.305)) console.log(b.depth.padEnd(12), b.sds + 'mm', b.err.join(' / '), 'rep', b.replicate.join(' / '), 'ci', JSON.stringify(b.ci));
 console.log(JSON.stringify(paths)); console.log(JSON.stringify(lines));
 console.log('total', ((Date.now() - t0) / 1000).toFixed(0), 's');

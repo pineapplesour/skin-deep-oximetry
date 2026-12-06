@@ -184,10 +184,10 @@ function renderBias() {
   s += `<text x="${L}" y="14">reading error (points)</text><text x="${W - R}" y="${H - B + 20}" text-anchor="start" dx="8">melanin</text>`;
   series.forEach((se, i) => {
     s += `<polyline fill="none" stroke="${se.color}" stroke-width="3" stroke-linejoin="round" points="${se.pts.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>`;
-    const last = se.pts[se.pts.length - 1];
-    s += `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="${se.color}"/><text x="${W - R + 12}" y="${T + 18 + i * 44}" style="fill:${se.color};font-weight:700">${sign(last[1])}</text><text x="${W - R + 12}" y="${T + 36 + i * 44}">${se.key}</text>`;
+    const mark = [0.305, (deviceReading(0.305, state.biasSa, se.pulse, state.ring).spo2 - state.biasSa) * 100]; // Jacques mid "dark" value
+    s += `<circle cx="${X(mark[0])}" cy="${Y(mark[1])}" r="5" fill="${se.color}"/><text x="${W - R + 12}" y="${T + 18 + i * 44}" style="fill:${se.color};font-weight:700">${sign(mark[1])}</text><text x="${W - R + 12}" y="${T + 36 + i * 44}">${se.key}</text>`;
   });
-  s += `<text x="${L + 6}" y="${Y(ymax) + 16}">reads too high</text><text x="${L + 6}" y="${Y(-ymax) - 8}">reads too low</text>`;
+  s += `<text x="${W - R + 12}" y="${H - B + 40}">values at 30.5%</text><text x="${L + 6}" y="${Y(ymax) + 16}">reads too high</text><text x="${L + 6}" y="${Y(-ymax) - 8}">reads too low</text>`;
   svg.innerHTML = s;
   // mean path per zone, 4 mm detector, light vs dark
   const pl = (f, nm) => { const r = ratioR(runs['1.0'], state.ring, tissue(f, [0, 1, 1, 1]), state.biasSa); return (nm === 660 ? r.red : r.ir).meanL.map(v => v * 10); };
@@ -202,7 +202,9 @@ function renderBias() {
   const si = results.biasMap[0].sa.indexOf(state.biasSa);
   const ends = results.biasMap.filter(b => b.fmel === 0.305 && b.ring === state.ring && (b.depth === 'superficial' || b.depth === 'deep'));
   $('#biasCi').textContent = si < 0 ? '' : 'Dark-skin end points with 95% bootstrap intervals (100 resamples of the photon tables) and an independent simulation run: ' +
-    ends.map(b => `${b.depth === 'deep' ? 'deep' : 'shallow'} ${sign(b.err[si])} [${b.ci[si].map(v => v.toFixed(1)).join(', ')}], replicate ${sign(b.replicate[si])}`).join('; ') + '.';
+    ends.map(b => `${b.depth === 'deep' ? 'deep' : 'shallow'} ${sign(b.err[si])} [${b.ci[si].map(v => v.toFixed(1)).join(', ')}], replicate ${sign(b.replicate[si])}`).join('; ') + '.' +
+    (state.ring === 1 && (state.biasSa === 0.75 || state.biasSa === 0.88) ? ' Varying blood volume, venous share, scattering, epidermal melanin dose and the light-skin reference one at a time moves these to ' +
+      ['superficial', 'deep'].map(d => { const v = results.sens.filter(x => x.depth === d).map(x => x.err[state.biasSa === 0.75 ? 0 : 1]); return `${d === 'deep' ? 'deep' : 'shallow'} ${sign(Math.min(...v))} to ${sign(Math.max(...v))}`; }).join(', ') + ': the sign never changes.' : '');
 }
 
 // ---------- screen 4: calibration experiment ----------
@@ -217,9 +219,9 @@ function renderFix() {
   const ex = results.experiment[state.fixMode], res = ex.results;
   const groups = ['light', 'moderate', 'dark'];
   const svg = $('#fixChart'), W = 640, H = 400, L = 56, T = 30, B = 70;
-  const vals = METHODS.flatMap(m => groups.map(g => res[m.key].groups[g].biasLow));
-  const ymax = Math.max(1, ...vals.map(Math.abs)) * 1.15;
-  const Y = v => T + (ymax - v) / (2 * ymax) * (H - T - B);
+  const vals = METHODS.flatMap(m => groups.flatMap(g => [res[m.key].groups[g].biasLow, ...res[m.key].groups[g].biasLowCI]));
+  const ymax = Math.ceil(Math.max(1, ...vals.map(Math.abs)) * 1.15 + 0.4);
+  const Y = v => T + 10 + (ymax - v) / (2 * ymax) * (H - T - B - 10);
   const gw = (W - L - 20) / 3, bw = gw / 4.2;
   let s = `<text x="${L}" y="16">mean error at SaO2 70-87% (points), held-out subjects, 95% interval</text>`;
   for (let v = -Math.floor(ymax); v <= ymax; v += 1) s += `<line x1="${L}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#4e5968' : '#e5e8eb'}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v > 0 ? '+' : ''}${v}</text>`;
@@ -268,7 +270,7 @@ function renderCompare() {
   $('#compare').innerHTML = [
     ['Light-skin calibration line, this model', L.map(l => `${l.a.toFixed(1)} - ${l.b.toFixed(1)}R (${l.sds} mm)`).join(' · ')],
     ['Published calibration lines', 'commercial approx. 110 - 25R; reflectance MC, Al-Halawani 2025: 110.8 - 30.0R'],
-    ['Dark minus light skin, measured', `+${b.devices.Nonin} to +${b.devices.Nellcor} points, 3 finger oximeters, SaO2 60-70% (Bickler 2005)`],
+    ['Dark minus light skin, measured', `+${b.devices.Nonin} to +${b.devices.Nellcor} points, 3 finger (transmission) oximeters, SaO2 60-70% (Bickler 2005)`],
     ['Dark minus light skin, this model', `SaO2 70%: shallow pulse ${sign(at('superficial', 0))} to ${sign(at('superficial', 1))}, deep pulse ${sign(at('deep', 0))} to ${sign(at('deep', 1))} (2-4 mm)`],
   ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
 }
